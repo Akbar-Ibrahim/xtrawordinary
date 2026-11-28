@@ -57,13 +57,7 @@ export function AnalyticsTrends({ report }: { report: AnalyticsReport }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-end justify-between gap-4 border-b border-border/60 bg-muted/20">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Over time</p>
-          <CardTitle className="mt-1 text-xl">Daily pulse</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Visitors, sessions, and sign-ups are sitewide; starts and completions follow the selected game/mode.
-          </p>
-        </div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Over time</p><CardTitle className="mt-1 text-xl">Daily pulse</CardTitle><p className="mt-1 text-sm text-muted-foreground">How players moved through the collection.</p></div>
         <div className="hidden flex-wrap justify-end gap-x-4 gap-y-2 text-xs sm:flex">{series.map((item) => <span key={item.key} className="flex items-center gap-1.5 text-muted-foreground"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>)}</div>
       </CardHeader>
       <CardContent className="pt-6">

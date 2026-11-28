@@ -98,8 +98,6 @@ export interface IStorage {
   createEmailVerificationToken(userId: number, token: string, expiresAt: string): Promise<EmailVerificationToken>;
   getEmailVerificationToken(token: string): Promise<EmailVerificationToken | undefined>;
   deleteEmailVerificationToken(token: string): Promise<void>;
-  deleteEmailVerificationTokensForUser(userId: number): Promise<void>;
-  deleteEmailVerificationTokensForUserExcept(userId: number, token: string): Promise<void>;
 
   createPasswordResetToken(userId: number, token: string, expiresAt: string): Promise<PasswordResetToken>;
   getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined>;

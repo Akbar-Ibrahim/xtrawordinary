@@ -1,5 +1,4 @@
 import { PageSEO } from "@/components/page-seo";
-import NotFound from "@/pages/not-found";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useSearch, useLocation } from "wouter";
@@ -351,18 +350,9 @@ export default function GameDetail() {
     );
   }
 
-  if (!game && (!error || (error instanceof Error && error.message.startsWith("404:")))) {
-    return <NotFound />;
-  }
-
   if (error || !game) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <PageSEO
-          title="Temporarily Unavailable"
-          description="This game could not be loaded. Please try again shortly."
-          noIndex
-        />
         <Link href="/">
           <Button variant="ghost" className="gap-2 mb-8" data-testid="button-back">
             <ArrowLeft className="h-4 w-4" />
@@ -370,7 +360,7 @@ export default function GameDetail() {
           </Button>
         </Link>
         <div className="text-center py-12">
-          <p className="text-muted-foreground" role="alert">This game could not be loaded. Please try again shortly.</p>
+          <p className="text-muted-foreground">Game not found.</p>
         </div>
       </div>
     );

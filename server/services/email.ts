@@ -1,6 +1,10 @@
 import { Resend } from "resend";
 
+const resendApiKey = process.env.RESEND_API_KEY;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
+
 const FROM_EMAIL = process.env.FROM_EMAIL || "xtraWordinary <noreply@xtrawordinary.app>";
+const APP_URL = process.env.APP_URL || "http://localhost:5000";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -12,35 +16,7 @@ function escapeHtml(value: string): string {
   })[character]!);
 }
 
-function getApplicationUrl(): string | null {
-  const configuredUrl = process.env.APP_URL?.trim();
-  const replitDevDomain = process.env.REPLIT_DEV_DOMAIN?.trim();
-  const appUrl = configuredUrl
-    || (process.env.NODE_ENV !== "production" && replitDevDomain ? `https://${replitDevDomain}` : null)
-    || (process.env.NODE_ENV === "production" ? null : "http://localhost:5000");
-
-  if (!appUrl) return null;
-
-  try {
-    const parsed = new URL(appUrl);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    return parsed.toString().replace(/\/+$/, "");
-  } catch {
-    return null;
-  }
-}
-
-function getResendClient(): Resend | null {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  return apiKey ? new Resend(apiKey) : null;
-}
-
-export function isEmailDeliveryConfigured(): boolean {
-  return Boolean(getResendClient() && getApplicationUrl());
-}
-
 export async function sendContactReply(to: string, subject: string | null, message: string): Promise<boolean> {
-  const resend = getResendClient();
   if (!resend) {
     console.error("[Email] Cannot send contact reply: RESEND_API_KEY is not configured");
     return false;
@@ -66,34 +42,27 @@ export async function sendContactReply(to: string, subject: string | null, messa
 }
 
 export async function sendVerificationEmail(to: string, token: string): Promise<boolean> {
-  const resend = getResendClient();
-  const appUrl = getApplicationUrl();
-  if (!resend || !appUrl) {
-    console.error("[Email] Cannot send verification email: Resend or APP_URL is not configured");
-    return false;
+  const verifyUrl = `${APP_URL}/verify-email?token=${token}`;
+
+  if (!resend) {
+    console.log(`[Email] No RESEND_API_KEY set. Verification email for ${to}:`);
+    console.log(`[Email] Verify URL: ${verifyUrl}`);
+    return true;
   }
 
-  const verifyUrl = new URL("/verify-email", appUrl);
-  verifyUrl.searchParams.set("token", token);
-
   try {
-    const { error } = await resend.emails.send({
+    await resend.emails.send({
       from: FROM_EMAIL,
       to,
       subject: "Verify your xtraWordinary email",
-      text: `Welcome to xtraWordinary! Verify your email address: ${verifyUrl.toString()}\n\nThis link expires in 24 hours. If you didn't create an account, you can ignore this email.`,
       html: `
         <h2>Welcome to xtraWordinary!</h2>
         <p>Click the link below to verify your email address:</p>
-        <p><a href="${verifyUrl.toString()}">Verify Email</a></p>
+        <p><a href="${verifyUrl}">Verify Email</a></p>
         <p>This link expires in 24 hours.</p>
         <p>If you didn't create an account, you can ignore this email.</p>
       `,
     });
-    if (error) {
-      console.error("[Email] Failed to send verification email:", error);
-      return false;
-    }
     return true;
   } catch (error) {
     console.error("[Email] Failed to send verification email:", error);
@@ -102,34 +71,27 @@ export async function sendVerificationEmail(to: string, token: string): Promise<
 }
 
 export async function sendPasswordResetEmail(to: string, token: string): Promise<boolean> {
-  const resend = getResendClient();
-  const appUrl = getApplicationUrl();
-  if (!resend || !appUrl) {
-    console.error("[Email] Cannot send password reset email: Resend or APP_URL is not configured");
-    return false;
+  const resetUrl = `${APP_URL}/reset-password?token=${token}`;
+
+  if (!resend) {
+    console.log(`[Email] No RESEND_API_KEY set. Password reset email for ${to}:`);
+    console.log(`[Email] Reset URL: ${resetUrl}`);
+    return true;
   }
 
-  const resetUrl = new URL("/reset-password", appUrl);
-  resetUrl.searchParams.set("token", token);
-
   try {
-    const { error } = await resend.emails.send({
+    await resend.emails.send({
       from: FROM_EMAIL,
       to,
       subject: "Reset your xtraWordinary password",
-      text: `Reset your xtraWordinary password: ${resetUrl.toString()}\n\nThis link expires in 1 hour. If you didn't request this, you can ignore this email.`,
       html: `
         <h2>Password Reset</h2>
         <p>Click the link below to reset your password:</p>
-        <p><a href="${resetUrl.toString()}">Reset Password</a></p>
+        <p><a href="${resetUrl}">Reset Password</a></p>
         <p>This link expires in 1 hour.</p>
         <p>If you didn't request this, you can ignore this email.</p>
       `,
     });
-    if (error) {
-      console.error("[Email] Failed to send password reset email:", error);
-      return false;
-    }
     return true;
   } catch (error) {
     console.error("[Email] Failed to send password reset email:", error);

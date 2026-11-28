@@ -922,18 +922,6 @@ export class MemStorage implements IStorage {
     this.emailVerificationTokens.delete(token);
   }
 
-  async deleteEmailVerificationTokensForUser(userId: number): Promise<void> {
-    for (const [token, record] of this.emailVerificationTokens) {
-      if (record.userId === userId) this.emailVerificationTokens.delete(token);
-    }
-  }
-
-  async deleteEmailVerificationTokensForUserExcept(userId: number, keepToken: string): Promise<void> {
-    for (const [token, record] of this.emailVerificationTokens) {
-      if (record.userId === userId && token !== keepToken) this.emailVerificationTokens.delete(token);
-    }
-  }
-
   async createPasswordResetToken(userId: number, token: string, expiresAt: string): Promise<PasswordResetToken> {
     const prt: PasswordResetToken = { id: this.prtIdCounter++, userId, token, expiresAt };
     this.passwordResetTokens.set(token, prt);

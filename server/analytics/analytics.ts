@@ -10,12 +10,6 @@ import type {
   AnalyticsReportFilters,
   AnalyticsRetentionCohort,
 } from "@shared/schema";
-import { buildRegistrationRetention } from "./registration-retention";
-import {
-  buildSignupToPlayByGameAndMode,
-  buildSignupToPlayByGameModeAndCohort,
-  buildSignupToPlayCohorts,
-} from "./signup-to-play";
 
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 export const MAX_ANALYTICS_EVENTS = 50_000;
@@ -90,29 +84,12 @@ function eventTime(event: AnalyticsEventRecord): number {
   return new Date(event.occurredAt).getTime();
 }
 
-function sessionKey(visitorId: string, sessionId: string): string {
-  return `${visitorId}\u0000${sessionId}`;
-}
-
-function findFirstSessionByVisitor(events: AnalyticsEventRecord[]): Map<string, string> {
-  const firstSessionByVisitor = new Map<string, { sessionId: string; occurredAt: number }>();
-  for (const event of events) {
-    const occurredAt = eventTime(event);
-    if (!Number.isFinite(occurredAt)) continue;
-    const current = firstSessionByVisitor.get(event.visitorId);
-    if (!current || occurredAt < current.occurredAt
-      || (occurredAt === current.occurredAt && event.sessionId.localeCompare(current.sessionId) < 0)) {
-      firstSessionByVisitor.set(event.visitorId, { sessionId: event.sessionId, occurredAt });
-    }
-  }
-  return new Map([...firstSessionByVisitor].map(([visitorId, session]) => [visitorId, session.sessionId]));
-}
-
 function buildRetention(
   events: AnalyticsEventRecord[],
   startDate: string,
   endDate: string,
   firstSeenByVisitor: Map<string, string>,
+  filters: AnalyticsReportFilters,
 ): AnalyticsRetentionCohort[] {
   const cohorts = new Map<string, Set<string>>();
   for (const [visitorId, firstSeen] of firstSeenByVisitor) {
@@ -125,6 +102,7 @@ function buildRetention(
 
   const activityByDate = new Map<string, Set<string>>();
   for (const event of events) {
+    if (!matchesGameFilter(event, filters)) continue;
     const date = utcDateKey(event.occurredAt);
     const visitors = activityByDate.get(date) ?? new Set<string>();
     visitors.add(event.visitorId);
@@ -159,7 +137,6 @@ function buildReportCore(
   endDate: string,
   filters: AnalyticsReportFilters,
   firstSeenByVisitor: Map<string, string>,
-  firstSessionByVisitor: Map<string, string>,
 ): ReportCore {
   const endExclusive = nextUtcDate(endDate);
   const startMs = dateAtUtcStart(startDate).getTime();
@@ -168,9 +145,7 @@ function buildReportCore(
     const time = eventTime(event);
     return Number.isFinite(time) && time >= startMs && time < endMs;
   });
-  const gameEvents = inRange.filter((event) =>
-    isGameEvent(event) && matchesGameFilter(event, filters)
-  );
+  const relevantEvents = inRange.filter((event) => matchesGameFilter(event, filters));
 
   const dailyMap = new Map<string, AnalyticsDailyReport>();
   const dailyVisitors = new Map<string, Set<string>>();
@@ -185,7 +160,6 @@ function buildReportCore(
   const totalVisitors = new Set<string>();
   const totalSessions = new Set<string>();
   const visitorBySession = new Map<string, string>();
-  const sessionIdByKey = new Map<string, string>();
   const gameStartVisitors = new Set<string>();
   const gameCompletionVisitors = new Set<string>();
   const registrationUsers = new Set<number>();
@@ -193,32 +167,15 @@ function buildReportCore(
   const postRegistrationPlayers = new Set<number>();
   const games = new Map<string, { gameSlug: string; gameMode: string; starts: number; completions: number }>();
 
-  for (const event of inRange) {
+  for (const event of relevantEvents) {
     const date = utcDateKey(event.occurredAt);
     const daily = dailyMap.get(date);
     if (!daily) continue;
     dailyVisitors.get(date)!.add(event.visitorId);
-    const key = sessionKey(event.visitorId, event.sessionId);
-    dailySessions.get(date)!.add(key);
+    dailySessions.get(date)!.add(event.sessionId);
     totalVisitors.add(event.visitorId);
-    totalSessions.add(key);
-    visitorBySession.set(key, event.visitorId);
-    sessionIdByKey.set(key, event.sessionId);
-
-    if (event.eventName === "registration") {
-      daily.registrations++;
-      totals.registrations++;
-      if (event.userId !== null && event.userId !== undefined) {
-        registrationUsers.add(event.userId);
-        registrationTimes.set(event.userId, eventTime(event));
-      }
-    }
-  }
-
-  for (const event of gameEvents) {
-    const date = utcDateKey(event.occurredAt);
-    const daily = dailyMap.get(date);
-    if (!daily) continue;
+    totalSessions.add(event.sessionId);
+    visitorBySession.set(event.sessionId, event.visitorId);
 
     if (event.eventName === "game_start") {
       daily.gameStarts++;
@@ -232,15 +189,30 @@ function buildReportCore(
       daily.gameCompletions++;
       totals.gameCompletions++;
       gameCompletionVisitors.add(event.visitorId);
+    } else if (event.eventName === "registration") {
+      daily.registrations++;
+      totals.registrations++;
+      if (event.userId !== null && event.userId !== undefined) {
+        registrationUsers.add(event.userId);
+        registrationTimes.set(event.userId, eventTime(event));
+      }
     }
 
-    if (event.gameSlug) {
+    if (isGameEvent(event) && event.gameSlug) {
       const gameMode = event.gameMode ?? "unknown";
       const key = `${event.gameSlug}\u0000${gameMode}`;
       const current = games.get(key) ?? { gameSlug: event.gameSlug, gameMode, starts: 0, completions: 0 };
       if (event.eventName === "game_start") current.starts++;
       else current.completions++;
       games.set(key, current);
+    }
+  }
+
+  // Registration events may occur after the game start event in the input order.
+  for (const event of relevantEvents) {
+    if (event.eventName === "game_start" && event.userId !== null && event.userId !== undefined
+      && registrationTimes.has(event.userId) && eventTime(event) > registrationTimes.get(event.userId)!) {
+      postRegistrationPlayers.add(event.userId);
     }
   }
 
@@ -255,15 +227,16 @@ function buildReportCore(
     const firstSeen = firstSeenByVisitor.get(id);
     return firstSeen ? firstSeen >= startDate && firstSeen <= endDate : true;
   }).length;
-  const firstObservedSessions = [...totalSessions].filter((key) => {
-    const visitorId = visitorBySession.get(key);
-    return visitorId !== undefined && firstSessionByVisitor.get(visitorId) === sessionIdByKey.get(key);
+  const newSessions = [...totalSessions].filter((sessionId) => {
+    const visitorId = visitorBySession.get(sessionId);
+    const firstSeen = visitorId ? firstSeenByVisitor.get(visitorId) : undefined;
+    return firstSeen ? firstSeen >= startDate && firstSeen <= endDate : true;
   }).length;
   const audience: AnalyticsAudienceReport = {
     newVisitors,
     returningVisitors: totalVisitors.size - newVisitors,
-    firstObservedSessions,
-    subsequentSessions: totalSessions.size - firstObservedSessions,
+    newSessions,
+    returningSessions: totalSessions.size - newSessions,
     returningVisitorRate: rate(totalVisitors.size - newVisitors, totalVisitors.size),
   };
   const funnel: AnalyticsFunnelReport = {
@@ -296,11 +269,7 @@ function buildReportCore(
       .sort((a, b) => b.starts - a.starts || b.completions - a.completions || a.gameSlug.localeCompare(b.gameSlug)),
     funnel,
     audience,
-    retention: buildRetention(events, startDate, endDate, firstSeenByVisitor),
-    registrationRetention: buildRegistrationRetention(events, startDate, endDate),
-    signupToPlay: buildSignupToPlayCohorts(events, startDate, endDate),
-    signupToPlayByGame: buildSignupToPlayByGameAndMode(events, startDate, endDate),
-    signupToPlayByGameCohort: buildSignupToPlayByGameModeAndCohort(events, startDate, endDate),
+    retention: buildRetention(events, startDate, endDate, firstSeenByVisitor, filters),
     comparison: emptyComparison(),
   };
 }
@@ -311,7 +280,6 @@ export function buildAnalyticsReport(
   endDate: string,
   filters: AnalyticsReportFilters = {},
   firstSeenInput?: Map<string, string>,
-  firstSessionInput?: Map<string, string>,
 ): AnalyticsReport {
   const normalizedEvents = events.map((event) => ({ ...event, occurredAt: event.occurredAt instanceof Date ? event.occurredAt.toISOString() : event.occurredAt }));
   const firstSeenByVisitor = firstSeenInput ?? new Map<string, string>();
@@ -322,13 +290,12 @@ export function buildAnalyticsReport(
       if (!current || date < current) firstSeenByVisitor.set(event.visitorId, date);
     }
   }
-  const firstSessionByVisitor = firstSessionInput ?? findFirstSessionByVisitor(normalizedEvents);
 
-  const current = buildReportCore(normalizedEvents, startDate, endDate, filters, firstSeenByVisitor, firstSessionByVisitor);
+  const current = buildReportCore(normalizedEvents, startDate, endDate, filters, firstSeenByVisitor);
   const rangeDays = Math.round((dateAtUtcStart(endDate).getTime() - dateAtUtcStart(startDate).getTime()) / 86_400_000) + 1;
   const previousEnd = addUtcDays(startDate, -1);
   const previousStart = addUtcDays(previousEnd, -(rangeDays - 1));
-  const previous = buildReportCore(normalizedEvents, previousStart, previousEnd, filters, firstSeenByVisitor, firstSessionByVisitor);
+  const previous = buildReportCore(normalizedEvents, previousStart, previousEnd, filters, firstSeenByVisitor);
   current.comparison = {
     uniqueVisitors: comparisonMetric(current.totals.uniqueVisitors, previous.totals.uniqueVisitors),
     sessions: comparisonMetric(current.totals.sessions, previous.totals.sessions),

@@ -3,30 +3,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { resolveAuthStatus, type AuthStatus } from "@/lib/auth-state";
 import type { AuthenticatedUser } from "@shared/schema";
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof Error) || !error.message) return fallback;
-  const message = error.message.replace(/^\d{3}:\s*/, "");
-  try {
-    const payload = JSON.parse(message);
-    return payload.error || payload.message || fallback;
-  } catch {
-    return message;
-  }
-}
-
 interface AuthContextType {
   user: AuthenticatedUser | null;
   isLoading: boolean;
   status: AuthStatus;
   isAuthenticated: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<{ error?: string }>;
-  register: (username: string, email: string, password: string) => Promise<{
-    error?: string;
-    message?: string;
-    email?: string;
-    verificationEmailSent?: boolean;
-  }>;
-  resendVerificationEmail: (email: string) => Promise<{ error?: string; message?: string }>;
+  register: (username: string, email: string, password: string) => Promise<{ error?: string; message?: string }>;
   logout: () => Promise<void>;
   loginWithGoogle: () => void;
   refreshUser: () => Promise<void>;
@@ -67,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(data.user);
       return {};
     } catch (err: any) {
-      const message = getApiErrorMessage(err, "Login failed");
+      const message = err?.message || "Login failed";
       return { error: message };
     }
   }, []);
@@ -76,24 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiRequest("POST", "/api/auth/register", { username, email, password });
       const data = await res.json();
-      return {
-        message: data.message,
-        email: data.email,
-        verificationEmailSent: data.verificationEmailSent === true,
-      };
-    } catch (err: any) {
-      const message = getApiErrorMessage(err, "Registration failed");
-      return { error: message };
-    }
-  }, []);
-
-  const resendVerificationEmail = useCallback(async (email: string) => {
-    try {
-      const res = await apiRequest("POST", "/api/auth/resend-verification", { email });
-      const data = await res.json();
       return { message: data.message };
     } catch (err: any) {
-      return { error: getApiErrorMessage(err, "We couldn't resend the verification email.") };
+      const message = err?.message || "Registration failed";
+      return { error: message };
     }
   }, []);
 
@@ -119,7 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: status === "authenticated",
         login,
         register,
-        resendVerificationEmail,
         logout,
         loginWithGoogle,
         refreshUser,

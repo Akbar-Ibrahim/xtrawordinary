@@ -12,9 +12,6 @@ export function AnalyticsAudience({ audience }: { audience: AnalyticsAudienceRep
       <CardHeader>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Audience</p>
         <CardTitle className="text-xl">New meets familiar</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Visitors and sessions include all site activity in the date range, regardless of game/mode filters. A new visitor is first seen during the selected range; a returning visitor was seen earlier. First observed sessions are each visitor&apos;s earliest session in retained analytics history; subsequent sessions are all their other sessions.
-        </p>
       </CardHeader>
       <CardContent className="grid items-center gap-5 sm:grid-cols-[150px_1fr]">
         <ChartContainer
@@ -49,18 +46,18 @@ export function AnalyticsAudience({ audience }: { audience: AnalyticsAudienceRep
           </p>
           <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
             <span>
-              First observed sessions
+              New sessions
               <AnalyticsCount
-                value={audience.firstObservedSessions}
-                label="First observed sessions"
+                value={audience.newSessions}
+                label="New sessions"
                 className="block text-sm text-foreground"
               />
             </span>
             <span>
-              Subsequent sessions
+              Returning sessions
               <AnalyticsCount
-                value={audience.subsequentSessions}
-                label="Subsequent sessions"
+                value={audience.returningSessions}
+                label="Returning sessions"
                 className="block text-sm text-foreground"
               />
             </span>

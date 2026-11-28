@@ -1,21 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { AnalyticsEventRecord } from "@shared/schema";
 import { MemStorage } from "../mem-storage";
 import { parseAnalyticsFilters, registerAnalyticsRoutes } from "../routes/analytics.routes";
 import { requireAdmin } from "../auth";
 import { analyticsRetentionDays, DEFAULT_ANALYTICS_RETENTION_DAYS } from "./analytics";
-
-function utcDateOffset(daysFromToday: number): string {
-  const date = new Date();
-  date.setUTCHours(0, 0, 0, 0);
-  date.setUTCDate(date.getUTCDate() + daysFromToday);
-  return date.toISOString().slice(0, 10);
-}
-
-function atUtcNoon(date: string): string {
-  return `${date}T12:00:00.000Z`;
-}
 
 test("analytics deduplicates retried events", async () => {
   const storage = new MemStorage();
@@ -83,208 +71,38 @@ test("analytics derives activation, audience, retention, comparisons, and game f
     { eventName: "game_start" as const, visitorId: "new-player", sessionId: "new-session", dedupeKey: "new-start", userId: 7, gameSlug: "word-fusion", gameMode: "timed", occurredAt: "2025-06-01T10:03:00.000Z" },
     { eventName: "game_start" as const, visitorId: "returning", sessionId: "return-session", dedupeKey: "return-start", gameSlug: "other-game", gameMode: "timed", occurredAt: "2025-06-01T10:04:00.000Z" },
     { eventName: "game_completion" as const, visitorId: "new-player", sessionId: "new-session", dedupeKey: "new-complete", userId: 7, gameSlug: "word-fusion", gameMode: "timed", occurredAt: "2025-06-01T10:05:00.000Z" },
-    { eventName: "game_start" as const, visitorId: "other-game-only", sessionId: "other-game-session", dedupeKey: "other-game-start", gameSlug: "other-game", gameMode: "timed", occurredAt: "2025-06-01T10:06:00.000Z" },
-    { eventName: "game_start" as const, visitorId: "untimed-only", sessionId: "untimed-session", dedupeKey: "untimed-start", gameSlug: "word-fusion", gameMode: "untimed", occurredAt: "2025-06-01T10:07:00.000Z" },
     { eventName: "page_view" as const, visitorId: "new-player", sessionId: "day-one", dedupeKey: "day-one", route: "/", occurredAt: "2025-06-02T10:00:00.000Z" },
     { eventName: "page_view" as const, visitorId: "new-player", sessionId: "day-seven", dedupeKey: "day-seven", route: "/", occurredAt: "2025-06-08T10:00:00.000Z" },
     { eventName: "page_view" as const, visitorId: "new-player", sessionId: "day-thirty", dedupeKey: "day-thirty", route: "/", occurredAt: "2025-07-01T10:00:00.000Z" },
   ];
   for (const event of events) await storage.recordAnalyticsEvent(event);
 
-  const report = await storage.getAnalyticsReport("2025-06-01", "2025-06-07", {
-    gameSlug: "word-fusion",
-    gameMode: "timed",
-  });
-  const unfilteredReport = await storage.getAnalyticsReport("2025-06-01", "2025-06-07");
-  assert.deepEqual(report.filters, { gameSlug: "word-fusion", gameMode: "timed" });
-  assert.equal(report.totals.uniqueVisitors, 4);
-  assert.equal(report.totals.sessions, 5);
-  assert.equal(report.uniqueVisitorsInRetainedHistory, 5);
+  const report = await storage.getAnalyticsReport("2025-06-01", "2025-06-07", { gameSlug: "word-fusion" });
+  assert.deepEqual(report.filters, { gameSlug: "word-fusion" });
+  assert.equal(report.totals.uniqueVisitors, 2);
+  assert.equal(report.uniqueVisitorsInRetainedHistory, 3);
   assert.equal(report.totals.gameStarts, 1);
   assert.equal(report.totals.gameCompletions, 1);
   assert.equal(report.funnel.gameStarters, 1);
   assert.equal(report.funnel.gameCompleters, 1);
-  assert.equal(report.funnel.visitors, 4);
-  assert.equal(report.funnel.registrations, 1);
-  assert.equal(report.funnel.visitorToGameStartRate, 25);
-  assert.equal(report.funnel.visitorToRegistrationRate, 25);
   assert.equal(report.funnel.postRegistrationPlayers, 1);
   assert.equal(report.funnel.registrationToPlayRate, 100);
-  assert.equal(unfilteredReport.totals.gameStarts, 4);
-  assert.equal(unfilteredReport.totals.uniqueVisitors, report.totals.uniqueVisitors);
-  assert.equal(unfilteredReport.totals.sessions, report.totals.sessions);
-  assert.equal(unfilteredReport.totals.registrations, report.totals.registrations);
-  assert.deepEqual(unfilteredReport.audience, report.audience);
-  assert.deepEqual(unfilteredReport.retention, report.retention);
-  assert.deepEqual(unfilteredReport.registrationRetention, report.registrationRetention);
-  assert.deepEqual(unfilteredReport.signupToPlay, report.signupToPlay);
   assert.deepEqual(report.audience, {
-    newVisitors: 3,
+    newVisitors: 1,
     returningVisitors: 1,
-    firstObservedSessions: 3,
-    subsequentSessions: 2,
-    returningVisitorRate: 25,
+    newSessions: 2,
+    returningSessions: 1,
+    returningVisitorRate: 50,
   });
   assert.deepEqual(report.retention, [{
     cohortDate: "2025-06-01",
-    visitors: 3,
+    visitors: 1,
     day1: 1,
     day7: 1,
     day30: 1,
   }]);
   assert.deepEqual(report.games.map((game) => game.gameSlug), ["word-fusion"]);
   assert.equal(report.comparison.uniqueVisitors.previous, 1);
-});
-
-test("registration retention counts authenticated account returns on UTC milestone days", async () => {
-  const storage = new MemStorage();
-  const cohortDate = utcDateOffset(-40);
-  const day1 = utcDateOffset(-39);
-  const day7 = utcDateOffset(-33);
-  const day30 = utcDateOffset(-10);
-  const yesterday = utcDateOffset(-1);
-  const today = utcDateOffset(0);
-  const events: AnalyticsEventRecord[] = [
-    {
-      eventName: "page_view",
-      visitorId: "returning-visitor",
-      sessionId: "before-signup",
-      dedupeKey: "before-signup",
-      route: "/",
-      occurredAt: atUtcNoon(utcDateOffset(-41)),
-    },
-    {
-      eventName: "registration",
-      visitorId: "returning-visitor",
-      sessionId: "signup",
-      dedupeKey: "signup-7",
-      userId: 7,
-      occurredAt: atUtcNoon(cohortDate),
-    },
-    {
-      eventName: "registration",
-      visitorId: "returning-visitor",
-      sessionId: "signup-retry",
-      dedupeKey: "signup-7-retry",
-      userId: 7,
-      occurredAt: atUtcNoon(cohortDate),
-    },
-    {
-      eventName: "page_view",
-      visitorId: "returning-visitor",
-      sessionId: "same-day",
-      dedupeKey: "same-day-7",
-      userId: 7,
-      route: "/",
-      occurredAt: `${cohortDate}T13:00:00.000Z`,
-    },
-    {
-      eventName: "page_view",
-      visitorId: "returning-visitor",
-      sessionId: "day-one",
-      dedupeKey: "day-one-7",
-      userId: 7,
-      route: "/",
-      occurredAt: atUtcNoon(day1),
-    },
-    {
-      eventName: "game_start",
-      visitorId: "returning-visitor",
-      sessionId: "day-seven",
-      dedupeKey: "day-seven-7",
-      userId: 7,
-      gameSlug: "word-fusion",
-      gameMode: "timed",
-      occurredAt: atUtcNoon(day7),
-    },
-    {
-      eventName: "game_completion",
-      visitorId: "returning-visitor",
-      sessionId: "day-thirty",
-      dedupeKey: "day-thirty-7",
-      userId: 7,
-      gameSlug: "word-fusion",
-      gameMode: "timed",
-      occurredAt: atUtcNoon(day30),
-    },
-    {
-      eventName: "registration",
-      visitorId: "anonymous-return",
-      sessionId: "signup-8",
-      dedupeKey: "signup-8",
-      userId: 8,
-      occurredAt: atUtcNoon(cohortDate),
-    },
-    {
-      eventName: "page_view",
-      visitorId: "anonymous-return",
-      sessionId: "same-day-8",
-      dedupeKey: "same-day-8",
-      userId: 8,
-      route: "/",
-      occurredAt: `${cohortDate}T13:00:00.000Z`,
-    },
-    {
-      eventName: "page_view",
-      visitorId: "anonymous-return",
-      sessionId: "anonymous-day-one",
-      dedupeKey: "anonymous-day-one",
-      route: "/",
-      occurredAt: atUtcNoon(day1),
-    },
-    {
-      eventName: "registration",
-      visitorId: "new-signup",
-      sessionId: "signup-today",
-      dedupeKey: "signup-9",
-      userId: 9,
-      occurredAt: atUtcNoon(today),
-    },
-    {
-      eventName: "registration",
-      visitorId: "yesterday-signup",
-      sessionId: "signup-yesterday",
-      dedupeKey: "signup-10",
-      userId: 10,
-      occurredAt: atUtcNoon(yesterday),
-    },
-    {
-      eventName: "page_view",
-      visitorId: "yesterday-signup",
-      sessionId: "today-activity",
-      dedupeKey: "today-activity-10",
-      userId: 10,
-      route: "/",
-      occurredAt: atUtcNoon(today),
-    },
-  ];
-
-  for (const event of events) await storage.recordAnalyticsEvent(event);
-  const report = await storage.getAnalyticsReport(cohortDate, today, { gameSlug: "word-fusion" });
-
-  assert.deepEqual(report.registrationRetention, [
-    {
-      cohortDate,
-      registeredUsers: 2,
-      day1: 1,
-      day7: 1,
-      day30: 1,
-    },
-    {
-      cohortDate: yesterday,
-      registeredUsers: 1,
-      day1: null,
-      day7: null,
-      day30: null,
-    },
-    {
-      cohortDate: today,
-      registeredUsers: 1,
-      day1: null,
-      day7: null,
-      day30: null,
-    },
-  ]);
 });
 
 test("analytics cleanup removes expired events without removing current activity", async () => {

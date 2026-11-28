@@ -39,14 +39,6 @@ export const passwordLimiter = rateLimit({
   message: { message: "Too many password reset requests, please try again in an hour." },
 });
 
-export const emailVerificationLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many verification email requests. Please try again later." },
-});
-
 export const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,

@@ -10,7 +10,6 @@ import { AnalyticsExactValueProvider } from "./analytics/AnalyticsExactValueProv
 import type { AdminOverviewStats } from "./analytics/AnalyticsSiteTotals";
 import { buildAnalyticsQuery } from "./analytics/query";
 import { AnalyticsCount } from "./analytics/AnalyticsCount";
-import { AnalyticsScopeNote } from "./analytics/AnalyticsScopeNote";
 
 function dateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -100,7 +99,6 @@ export function AnalyticsOverview({
           onRefresh={() => void refetch()}
           onExport={() => void exportCsv()}
         />
-        <AnalyticsScopeNote />
 
         {data && !error && (
           <Card data-testid="card-retained-unique-visitors">
