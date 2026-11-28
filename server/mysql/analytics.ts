@@ -1,4 +1,4 @@
-import { and, gte, lt, min } from "drizzle-orm";
+import { and, eq, gte, lt, min } from "drizzle-orm";
 import * as schema from "../db-schema";
 import type { AnalyticsEventInput, AnalyticsEventRecord, AnalyticsReport, AnalyticsReportFilters } from "@shared/schema";
 import { analyticsRetentionDays, buildAnalyticsReport, utcDateKey } from "../analytics/analytics";
@@ -53,6 +53,24 @@ export async function getAnalyticsReport(
     visitorId: schema.analyticsEvents.visitorId,
     firstSeenAt: min(schema.analyticsEvents.occurredAt),
   }).from(schema.analyticsEvents).groupBy(schema.analyticsEvents.visitorId);
+  const firstEventByVisitor = db.select({
+    visitorId: schema.analyticsEvents.visitorId,
+    firstOccurredAt: min(schema.analyticsEvents.occurredAt),
+  }).from(schema.analyticsEvents).groupBy(schema.analyticsEvents.visitorId).as("first_event_by_visitor");
+  const firstSessionRows = await db.select({
+    visitorId: schema.analyticsEvents.visitorId,
+    sessionId: schema.analyticsEvents.sessionId,
+  }).from(schema.analyticsEvents).innerJoin(firstEventByVisitor, and(
+    eq(schema.analyticsEvents.visitorId, firstEventByVisitor.visitorId),
+    eq(schema.analyticsEvents.occurredAt, firstEventByVisitor.firstOccurredAt),
+  ));
+  const firstSessionByVisitor = new Map<string, string>();
+  for (const row of firstSessionRows) {
+    const current = firstSessionByVisitor.get(row.visitorId);
+    if (current === undefined || row.sessionId.localeCompare(current) < 0) {
+      firstSessionByVisitor.set(row.visitorId, row.sessionId);
+    }
+  }
 
   return buildAnalyticsReport(
     rows.map((row: any): AnalyticsEventRecord => ({
@@ -73,6 +91,7 @@ export async function getAnalyticsReport(
       row.visitorId,
       utcDateKey(row.firstSeenAt instanceof Date ? row.firstSeenAt : String(row.firstSeenAt)),
     ])),
+    firstSessionByVisitor,
   );
 }
 

@@ -1,10 +1,21 @@
 import type { AnalyticsRetentionCohort } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AnalyticsCount } from "./AnalyticsCount";
-
-function percent(value: number | null, total: number) { return value === null ? null : total > 0 ? Math.round((value / total) * 100) : 0; }
-function shade(value: number | null) { if (value === null) return "bg-muted/40 text-muted-foreground"; if (value >= 40) return "bg-[#81b29a] text-[#20352a]"; if (value >= 20) return "bg-[#f2cc8f] text-[#4c3920]"; return "bg-[#f4e9df] text-[#8c513d]"; }
+import { RetentionCohortTable } from "./RetentionCohortTable";
 
 export function AnalyticsRetention({ cohorts }: { cohorts: AnalyticsRetentionCohort[] }) {
-  return <Card><CardHeader><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Stickiness</p><CardTitle className="text-xl">Retention cohorts</CardTitle><p className="text-sm text-muted-foreground">Share of each cohort returning after their first visit. A dash means the cohort is not old enough yet.</p></CardHeader><CardContent className="overflow-x-auto">{cohorts.length ? <table className="w-full min-w-[520px] text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground"><th className="px-2 py-3 font-medium">Cohort</th><th className="px-2 py-3 text-right font-medium">Visitors</th><th className="px-2 py-3 text-right font-medium">Day 1</th><th className="px-2 py-3 text-right font-medium">Day 7</th><th className="px-2 py-3 text-right font-medium">Day 30</th></tr></thead><tbody>{cohorts.map((cohort) => <tr key={cohort.cohortDate} className="border-b last:border-0"><td className="px-2 py-3 font-medium">{cohort.cohortDate}</td><td className="px-2 py-3 text-right tabular-nums"><AnalyticsCount value={cohort.visitors} label={`${cohort.cohortDate} cohort visitors`} /></td>{[cohort.day1, cohort.day7, cohort.day30].map((value, index) => { const rate = percent(value, cohort.visitors); return <td key={index} className="px-2 py-2 text-right"><span className={`inline-block min-w-[54px] rounded px-2 py-1 tabular-nums ${shade(rate)}`}>{rate === null ? "—" : `${rate}%`}</span></td>; })}</tr>)}</tbody></table> : <div className="py-8 text-center text-sm text-muted-foreground">Retention data needs a little more history.</div>}</CardContent></Card>;
+  return (
+    <RetentionCohortTable
+      testId="visitor-retention"
+      title="Visitor retention cohorts"
+      description="Share of each visitor cohort returning through any tracked site activity after its first visit. Game/mode filters do not change these cohorts; Day 1, 7, and 30 use UTC calendar days, and a dash marks an incomplete window."
+      cohortSizeLabel="Visitors"
+      emptyMessage="Visitor retention data needs a little more history."
+      cohorts={cohorts.map((cohort) => ({
+        cohortDate: cohort.cohortDate,
+        cohortSize: cohort.visitors,
+        day1: cohort.day1,
+        day7: cohort.day7,
+        day30: cohort.day30,
+      }))}
+    />
+  );
 }

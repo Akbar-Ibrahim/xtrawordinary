@@ -3,10 +3,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { Link } from "wouter";
+import { useAuth } from "@/lib/auth-context";
 
 export default function VerifyEmail() {
+  const { refreshUser, openAuthModal } = useAuth();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -20,6 +23,7 @@ export default function VerifyEmail() {
     fetch("/api/auth/verify-email", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ token }),
     })
       .then(async (res) => {
@@ -27,6 +31,8 @@ export default function VerifyEmail() {
         if (res.ok) {
           setStatus("success");
           setMessage(data.message || "Email verified successfully!");
+          setSignedIn(data.signedIn === true);
+          if (data.signedIn === true) await refreshUser();
         } else {
           setStatus("error");
           setMessage(data.error || "Verification failed.");
@@ -53,9 +59,18 @@ export default function VerifyEmail() {
               <CheckCircle className="h-12 w-12 mx-auto text-green-500" />
               <h2 className="text-xl font-bold" data-testid="text-verify-success">Email Verified!</h2>
               <p className="text-muted-foreground">{message}</p>
-              <Link href="/">
-                <Button data-testid="button-go-home">Go to xtraWordinary</Button>
-              </Link>
+              {signedIn ? (
+                <Link href="/">
+                  <Button data-testid="button-go-home">Go to xtraWordinary</Button>
+                </Link>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Button onClick={openAuthModal} data-testid="button-signin-after-verification">Sign in</Button>
+                  <Link href="/">
+                    <Button variant="outline" data-testid="button-go-home">Go to xtraWordinary</Button>
+                  </Link>
+                </div>
+              )}
             </>
           )}
           {status === "error" && (

@@ -6,6 +6,8 @@ import fs from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
 import { injectMetaTags } from "./seo";
+import { isAssetOrApiPath, redirectPageAliases, resolvePageResponse } from "./page-response";
+import { injectNoScriptPageContent } from "./public-page-content";
 
 const viteLogger = createLogger();
 
@@ -30,12 +32,19 @@ export async function setupVite(server: Server, app: Express) {
     appType: "custom",
   });
 
+  app.use(redirectPageAliases);
   app.use(vite.middlewares);
 
   app.use("*", async (req, res, next) => {
     const url = req.originalUrl;
 
     try {
+      const pathname = req.originalUrl.split("?")[0];
+      const response = await resolvePageResponse(pathname);
+      if ((response.status === 404 && isAssetOrApiPath(pathname))
+        || (req.method !== "GET" && req.method !== "HEAD")) {
+        return res.status(404).type("text").send("Not found");
+      }
       const clientTemplate = path.resolve(
         import.meta.dirname,
         "..",
@@ -50,8 +59,10 @@ export async function setupVite(server: Server, app: Express) {
         `src="/src/main.tsx?v=${nanoid()}"`,
       );
       const page = await vite.transformIndexHtml(url, template);
-      const html = injectMetaTags(page, req.originalUrl);
-      res.status(200).set({ "Content-Type": "text/html" }).end(html);
+      const withMetadata = injectMetaTags(page, req.originalUrl, response);
+      const html = injectNoScriptPageContent(withMetadata, req.originalUrl, response);
+      if (response.status !== 200) res.set("Cache-Control", "no-store");
+      res.status(response.status).set({ "Content-Type": "text/html" }).end(html);
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
       next(e);

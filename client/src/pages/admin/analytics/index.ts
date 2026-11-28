@@ -3,6 +3,8 @@ export { AnalyticsComparison } from "./AnalyticsComparison";
 export { AnalyticsFunnel } from "./AnalyticsFunnel";
 export { AnalyticsGames } from "./AnalyticsGames";
 export { AnalyticsRetention } from "./AnalyticsRetention";
+export { AnalyticsRegistrationRetention } from "./AnalyticsRegistrationRetention";
+export { AnalyticsSignupToPlay } from "./AnalyticsSignupToPlay";
 export { AnalyticsToolbar } from "./AnalyticsToolbar";
 export { AnalyticsTrends, EmptyState } from "./AnalyticsTrends";
 export { AnalyticsDailyTable } from "./AnalyticsDailyTable";
