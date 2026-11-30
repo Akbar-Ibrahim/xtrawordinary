@@ -62,8 +62,10 @@ export interface AnalyticsFunnelReport {
 export interface AnalyticsAudienceReport {
   newVisitors: number;
   returningVisitors: number;
-  newSessions: number;
-  returningSessions: number;
+  /** Each visitor's earliest session in retained analytics history. */
+  firstObservedSessions: number;
+  /** All other distinct sessions in the selected date range. */
+  subsequentSessions: number;
   returningVisitorRate: number;
 }
 
@@ -73,6 +75,45 @@ export interface AnalyticsRetentionCohort {
   day1: number | null;
   day7: number | null;
   day30: number | null;
+}
+
+export interface AnalyticsRegistrationRetentionCohort {
+  cohortDate: string;
+  registeredUsers: number;
+  day1: number | null;
+  day7: number | null;
+  day30: number | null;
+}
+
+export interface AnalyticsSignupToPlayMetrics {
+  registeredUsers: number;
+  firstGameStartSameSession: number;
+  firstGameStartLaterSessionWithin1Day: number | null;
+  firstGameStartLaterSessionWithin7Days: number | null;
+  firstGameStartLaterSessionWithin14Days: number | null;
+  firstGameStartLaterSessionWithin30Days: number | null;
+  firstGameCompletionSameSession: number;
+  firstGameCompletionLaterSessionWithin1Day: number | null;
+  firstGameCompletionLaterSessionWithin7Days: number | null;
+  firstGameCompletionLaterSessionWithin14Days: number | null;
+  firstGameCompletionLaterSessionWithin30Days: number | null;
+  medianMinutesToFirstGameStart: number | null;
+  medianMinutesToFirstGameCompletion: number | null;
+}
+
+export interface AnalyticsSignupToPlayCohort extends AnalyticsSignupToPlayMetrics {
+  cohortDate: string;
+}
+
+export interface AnalyticsSignupToPlayGame extends AnalyticsSignupToPlayMetrics {
+  gameSlug: string;
+  gameMode: string;
+}
+
+export interface AnalyticsSignupToPlayGameCohort extends AnalyticsSignupToPlayMetrics {
+  cohortDate: string;
+  gameSlug: string;
+  gameMode: string;
 }
 
 export interface AnalyticsComparisonMetric {
@@ -105,5 +146,9 @@ export interface AnalyticsReport {
   funnel: AnalyticsFunnelReport;
   audience: AnalyticsAudienceReport;
   retention: AnalyticsRetentionCohort[];
+  registrationRetention: AnalyticsRegistrationRetentionCohort[];
+  signupToPlay: AnalyticsSignupToPlayCohort[];
+  signupToPlayByGame: AnalyticsSignupToPlayGame[];
+  signupToPlayByGameCohort: AnalyticsSignupToPlayGameCohort[];
   comparison: AnalyticsComparisonReport;
 }
