@@ -8,6 +8,9 @@ export function AnalyticsDailyTable({ days }: { days: AnalyticsDailyReport[] }) 
       <CardHeader>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Daily detail</p>
         <CardTitle className="text-xl">Activity by day (UTC)</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Visitors, sessions, and registrations are sitewide. Starts and completions use the selected game/mode filters.
+        </p>
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">

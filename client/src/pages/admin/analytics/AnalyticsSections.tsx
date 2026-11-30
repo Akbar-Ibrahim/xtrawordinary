@@ -10,6 +10,8 @@ import {
   AnalyticsFunnel,
   AnalyticsGames,
   AnalyticsRetention,
+  AnalyticsRegistrationRetention,
+  AnalyticsSignupToPlay,
   AnalyticsTrends,
 } from "./index";
 import { AnalyticsSiteTotals, type AdminOverviewStats } from "./AnalyticsSiteTotals";
@@ -18,6 +20,7 @@ const sections = [
   { value: "period", label: "Period over Period" },
   { value: "pulse", label: "Daily Pulse" },
   { value: "activation", label: "Activation" },
+  { value: "signup-play", label: "Signup to Play" },
   { value: "audience", label: "Audience & Retention" },
   { value: "games", label: "Games" },
   { value: "daily", label: "Daily Detail" },
@@ -74,11 +77,21 @@ export function AnalyticsSections({
       <TabsContent value="activation" data-testid="overview-panel-activation">
         {reportContent(data => <AnalyticsFunnel funnel={data.funnel} />)}
       </TabsContent>
+      <TabsContent value="signup-play" data-testid="overview-panel-signup-play">
+        {reportContent(data => (
+          <AnalyticsSignupToPlay
+            cohorts={data.signupToPlay}
+            games={data.signupToPlayByGame}
+            gameModeCohorts={data.signupToPlayByGameCohort}
+          />
+        ))}
+      </TabsContent>
       <TabsContent value="audience" data-testid="overview-panel-audience">
         {reportContent(data => (
           <div className="space-y-6">
             <AnalyticsAudience audience={data.audience} />
             <AnalyticsRetention cohorts={data.retention} />
+            <AnalyticsRegistrationRetention cohorts={data.registrationRetention} />
           </div>
         ))}
       </TabsContent>

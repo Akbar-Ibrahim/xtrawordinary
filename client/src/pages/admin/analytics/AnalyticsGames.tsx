@@ -10,6 +10,9 @@ export function AnalyticsGames({ games, catalog }: { games: AnalyticsGameReport[
       <CardHeader>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">By game</p>
         <CardTitle className="text-xl">Where players are playing</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Starts and completions are limited to the selected game/mode filters; with no filters, all game activity is shown.
+        </p>
       </CardHeader>
       <CardContent className="overflow-x-auto">
         {games.length ? (

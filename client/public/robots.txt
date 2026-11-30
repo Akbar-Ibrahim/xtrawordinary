@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://xtrawordinary.app/sitemap.xml
+Sitemap: https://xtrawordinary.com/sitemap.xml
