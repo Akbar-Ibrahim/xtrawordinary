@@ -13,9 +13,11 @@
  */
 
 import { gamesData } from "./game-data";
+import { getExploreMetadata } from "@shared/explore-catalogue";
+import type { Game } from "@shared/schema";
 
 export const SITE_NAME = "xtraWordinary";
-export const SITE_BASE_URL = "https://xtrawordinary.app";
+export const SITE_BASE_URL = "https://xtrawordinary.com";
 
 const DEFAULT_OG_IMAGE = `${SITE_BASE_URL}/og-image.png`;
 const SITE_DEFAULT_TITLE = `${SITE_NAME} - Free Word Games Collection`;
@@ -112,14 +114,35 @@ const STATIC_ROUTES: Record<string, Pick<PageMeta, "title" | "description"> & { 
 };
 
 /** Resolve the page-specific meta for a given URL pathname (no query string). */
-export function resolvePageMeta(pathname: string): PageMeta {
-  const path = pathname.split("?")[0].split("#")[0] || "/";
+export function resolvePageMeta(pathname: string, page?: { status: number; game?: Game }): PageMeta {
+  const path = pathname.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+
+  if (page && page.status !== 200) {
+    return {
+      title: `${page.status === 404 ? "Page Not Found" : "Temporarily Unavailable"} | ${SITE_NAME}`,
+      description: page.status === 404
+        ? "The page you're looking for doesn't exist."
+        : "This page is temporarily unavailable. Please try again shortly.",
+      canonicalUrl: `${SITE_BASE_URL}${path}`,
+      ogImage: DEFAULT_OG_IMAGE,
+    };
+  }
+
+  const explore = getExploreMetadata(path);
+  if (explore) {
+    return {
+      title: `${explore.title} | ${SITE_NAME}`,
+      description: explore.description,
+      canonicalUrl: `${SITE_BASE_URL}${explore.path}`,
+      ogImage: DEFAULT_OG_IMAGE,
+    };
+  }
 
   // /game/:slug
   const gameMatch = path.match(/^\/game\/([^/]+)$/);
   if (gameMatch) {
     const slug = gameMatch[1];
-    const game = gameBySlug.get(slug);
+    const game = page?.game ?? gameBySlug.get(slug);
     if (game) {
       const title = `${game.name} | ${SITE_NAME}`;
       const description = `Play ${game.name} — ${
@@ -169,14 +192,14 @@ function esc(str: string): string {
  * Build an inline JSON-LD <script> block for the given pathname.
  * Returns an empty string when no structured data applies to the route.
  */
-function buildJsonLd(pathname: string, meta: PageMeta): string {
+function buildJsonLd(pathname: string, meta: PageMeta, resolvedGame?: Game): string {
   let schema: object | null = null;
 
   // /game/:slug → VideoGame (subtype of SoftwareApplication)
   const gameMatch = pathname.match(/^\/game\/([^/]+)$/);
   if (gameMatch) {
     const slug = gameMatch[1];
-    const game = gameBySlug.get(slug);
+    const game = resolvedGame ?? gameBySlug.get(slug);
     if (game) {
       schema = {
         "@context": "https://schema.org",
@@ -224,7 +247,7 @@ function buildJsonLd(pathname: string, meta: PageMeta): string {
   if (!schema) return "";
 
   // Use </script> split to prevent the literal string from closing the tag
-  const json = JSON.stringify(schema, null, 2);
+  const json = JSON.stringify(schema, null, 2).replace(/</g, "\\u003c");
   return `<script type="application/ld+json">${json}<\/script>`;
 }
 
@@ -232,9 +255,9 @@ function buildJsonLd(pathname: string, meta: PageMeta): string {
  * Replace the `<!-- __SEO_HEAD__ -->` placeholder in the HTML template with
  * the correct meta tags for `pathname`. Returns the modified HTML string.
  */
-export function injectMetaTags(html: string, pathname: string): string {
-  const path = pathname.split("?")[0].split("#")[0] || "/";
-  const meta = resolvePageMeta(path);
+export function injectMetaTags(html: string, pathname: string, page?: { status: number; game?: Game }): string {
+  const path = pathname.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  const meta = resolvePageMeta(path, page);
   const e = esc;
 
   const metaTags = [
@@ -253,8 +276,11 @@ export function injectMetaTags(html: string, pathname: string): string {
     `<link rel="canonical" href="${e(meta.canonicalUrl)}" />`,
   ].join("\n    ");
 
-  const jsonLd = buildJsonLd(path, meta);
-  const seoBlock = jsonLd ? `${metaTags}\n    ${jsonLd}` : metaTags;
+  // Helmet adopts these initial tags so navigation updates rather than duplicates them.
+  const managedTags = metaTags.replace(/<(title|meta|link)(?=[ >])/g, '<$1 data-rh="true"');
+  const jsonLd = !page || page.status === 200 ? buildJsonLd(path, meta, page?.game) : "";
+  const robots = page && page.status !== 200 ? '\n    <meta data-rh="true" name="robots" content="noindex" />' : "";
+  const seoBlock = `${managedTags}${robots}${jsonLd ? `\n    ${jsonLd}` : ""}`;
 
   return html.replace("<!-- __SEO_HEAD__ -->", seoBlock);
 }

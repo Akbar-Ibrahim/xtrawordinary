@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import type { User, InsertUser, EmailVerificationToken, PasswordResetToken } from "@shared/schema";
 import * as schema from "../db-schema";
 
@@ -119,6 +119,22 @@ export async function getEmailVerificationToken(db: any, token: string): Promise
 
 export async function deleteEmailVerificationToken(db: any, token: string): Promise<void> {
   await db.delete(schema.emailVerificationTokens).where(eq(schema.emailVerificationTokens.token, token));
+}
+
+export async function deleteEmailVerificationTokensForUser(db: any, userId: number): Promise<void> {
+  await db.delete(schema.emailVerificationTokens).where(eq(schema.emailVerificationTokens.userId, userId));
+}
+
+export async function deleteEmailVerificationTokensForUserExcept(
+  db: any,
+  userId: number,
+  keepToken: string,
+): Promise<void> {
+  await db.delete(schema.emailVerificationTokens)
+    .where(and(
+      eq(schema.emailVerificationTokens.userId, userId),
+      ne(schema.emailVerificationTokens.token, keepToken),
+    ));
 }
 
 export async function createPasswordResetToken(db: any, userId: number, token: string, expiresAt: string): Promise<PasswordResetToken> {

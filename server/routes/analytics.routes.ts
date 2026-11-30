@@ -110,7 +110,8 @@ export function registerAnalyticsRoutes(app: Express): void {
 
     try {
       res.json(await storage.getAnalyticsReport(range.startDate, range.endDate, filters));
-    } catch {
+    } catch (error) {
+      console.error("[Analytics] Report generation failed", error);
       res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
@@ -125,7 +126,8 @@ export function registerAnalyticsRoutes(app: Express): void {
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", `attachment; filename="analytics-${range.startDate}-to-${range.endDate}.csv"`);
       res.send(analyticsReportToCsv(report));
-    } catch {
+    } catch (error) {
+      console.error("[Analytics] CSV export failed", error);
       res.status(500).json({ error: "Failed to export analytics" });
     }
   });

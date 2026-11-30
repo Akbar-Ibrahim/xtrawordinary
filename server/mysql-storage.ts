@@ -251,6 +251,8 @@ export class MySQLStorage implements IStorage {
   async createEmailVerificationToken(userId: number, token: string, expiresAt: string): Promise<EmailVerificationToken> { return Users.createEmailVerificationToken(await this.getDb(), userId, token, expiresAt); }
   async getEmailVerificationToken(token: string): Promise<EmailVerificationToken | undefined> { return Users.getEmailVerificationToken(await this.getDb(), token); }
   async deleteEmailVerificationToken(token: string): Promise<void> { return Users.deleteEmailVerificationToken(await this.getDb(), token); }
+  async deleteEmailVerificationTokensForUser(userId: number): Promise<void> { return Users.deleteEmailVerificationTokensForUser(await this.getDb(), userId); }
+  async deleteEmailVerificationTokensForUserExcept(userId: number, token: string): Promise<void> { return Users.deleteEmailVerificationTokensForUserExcept(await this.getDb(), userId, token); }
   async createPasswordResetToken(userId: number, token: string, expiresAt: string): Promise<PasswordResetToken> { return Users.createPasswordResetToken(await this.getDb(), userId, token, expiresAt); }
   async getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined> { return Users.getPasswordResetToken(await this.getDb(), token); }
   async deletePasswordResetToken(token: string): Promise<void> { return Users.deletePasswordResetToken(await this.getDb(), token); }
