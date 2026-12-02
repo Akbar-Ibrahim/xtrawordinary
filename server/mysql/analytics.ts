@@ -1,7 +1,8 @@
-import { and, eq, gte, lt, min } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, lt, min, desc, asc } from "drizzle-orm";
 import * as schema from "../db-schema";
 import type { AnalyticsEventInput, AnalyticsEventRecord, AnalyticsReport, AnalyticsReportFilters } from "@shared/schema";
 import { analyticsRetentionDays, buildAnalyticsReport, utcDateKey } from "../analytics/analytics";
+import type { PopularGameSummary } from "../storage";
 
 export function buildFirstSessionQuery(db: any) {
   const firstEventByVisitor = db.select({
@@ -97,6 +98,34 @@ export async function getAnalyticsReport(
     ])),
     firstSessionByVisitor,
   );
+}
+
+export async function getPopularGames(
+  db: any,
+  start: string,
+  end: string,
+  limit: number,
+): Promise<PopularGameSummary[]> {
+  const starts = count(schema.analyticsEvents.id);
+  const rows = await db.select({
+    slug: schema.games.slug,
+    name: schema.games.name,
+    starts,
+  })
+    .from(schema.analyticsEvents)
+    .innerJoin(schema.games, eq(schema.analyticsEvents.gameSlug, schema.games.slug))
+    .where(and(
+      eq(schema.analyticsEvents.eventName, "game_start"),
+      gte(schema.analyticsEvents.occurredAt, new Date(start)),
+      lt(schema.analyticsEvents.occurredAt, new Date(end)),
+      isNotNull(schema.analyticsEvents.gameSlug),
+      eq(schema.games.isActive, true),
+    ))
+    .groupBy(schema.games.slug, schema.games.name)
+    .orderBy(desc(starts), asc(schema.games.name))
+    .limit(limit);
+
+  return rows.map((row: any) => ({ ...row, starts: Number(row.starts) }));
 }
 
 export async function cleanupAnalyticsEvents(db: any): Promise<number> {

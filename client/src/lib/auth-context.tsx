@@ -110,6 +110,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const status = resolveAuthStatus(user, isLoading);
 
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    const sendHeartbeat = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetch("/api/auth/heartbeat", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => undefined);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") sendHeartbeat();
+    };
+
+    sendHeartbeat();
+    const intervalId = window.setInterval(sendHeartbeat, 30_000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [status]);
+
   return (
     <AuthContext.Provider
       value={{

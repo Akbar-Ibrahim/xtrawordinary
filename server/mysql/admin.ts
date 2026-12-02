@@ -1,12 +1,78 @@
-import { eq, desc, asc, like, sql, or, inArray } from "drizzle-orm";
+import { eq, desc, asc, like, sql, or, inArray, gte, count } from "drizzle-orm";
 import type { User, LeaderboardEntry } from "@shared/schema";
 import * as schema from "../db-schema";
 import { toUser } from "./users";
 import { getAllUserGameStats, getUserAchievements } from "./stats";
+import type { OnlineUserSummary, PageResult } from "../storage";
 
 export async function getAllUsers(db: any): Promise<User[]> {
   const rows = await db.select().from(schema.users).orderBy(desc(schema.users.createdAt));
   return rows.map((r: any) => toUser(r));
+}
+
+export async function getAdminUsers(
+  db: any,
+  search: string,
+  offset: number,
+  limit: number,
+): Promise<PageResult<User>> {
+  const escapedSearch = search.trim().replace(/[%_\\]/g, (character) => `\\${character}`);
+  const condition = escapedSearch
+    ? or(
+      like(schema.users.name, `%${escapedSearch}%`),
+      like(schema.users.email, `%${escapedSearch}%`),
+    )
+    : undefined;
+  const [countRows, rows] = await Promise.all([
+    db.select({ total: count() }).from(schema.users).where(condition),
+    db.select().from(schema.users)
+      .where(condition)
+      .orderBy(desc(schema.users.createdAt), desc(schema.users.id))
+      .limit(limit)
+      .offset(offset),
+  ]);
+
+  return {
+    items: rows.map((row: any) => toUser(row)),
+    total: Number(countRows[0]?.total ?? 0),
+  };
+}
+
+export async function getOnlineUsers(
+  db: any,
+  since: string,
+  offset: number,
+  limit: number,
+): Promise<PageResult<OnlineUserSummary>> {
+  const condition = gte(schema.users.lastActiveAt, new Date(since));
+  const [countRows, rows] = await Promise.all([
+    db.select({ total: count() }).from(schema.users).where(condition),
+    db.select({
+    id: schema.users.id,
+    email: schema.users.email,
+    name: schema.users.name,
+    username: schema.users.username,
+    avatarUrl: schema.users.avatarUrl,
+    lastActiveAt: schema.users.lastActiveAt,
+  })
+    .from(schema.users)
+    .where(condition)
+    .orderBy(desc(schema.users.lastActiveAt), desc(schema.users.id))
+    .limit(limit)
+    .offset(offset),
+  ]);
+
+  return {
+    items: rows.map((row: any) => ({
+      ...row,
+      lastActiveAt: row.lastActiveAt instanceof Date
+        ? row.lastActiveAt.toISOString()
+        : row.lastActiveAt == null
+          ? null
+          : String(row.lastActiveAt),
+    })),
+    total: Number(countRows[0]?.total ?? 0),
+  };
 }
 
 export async function deleteUser(db: any, id: number): Promise<void> {

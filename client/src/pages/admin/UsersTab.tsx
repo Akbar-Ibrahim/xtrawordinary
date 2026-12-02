@@ -9,36 +9,57 @@ import { useToast } from "@/hooks/use-toast";
 import { Ban, ShieldCheck, Loader2, Star, Search } from "lucide-react";
 import { Link } from "wouter";
 import type { User } from "@shared/schema/users";
+import { AdminPagination } from "./AdminPagination";
+
+const PAGE_SIZE = 25;
+
+interface AdminUsersResponse {
+  users: User[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
 
 export function UsersTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const searchTerm = search.trim();
 
-  const { data: users, isLoading } = useQuery<User[]>({ queryKey: ["/api/admin/users"] });
+  const { data, isLoading, isError, isFetching } = useQuery<AdminUsersResponse>({
+    queryKey: ["/api/admin/users/page", page, PAGE_SIZE, searchTerm],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(PAGE_SIZE),
+        search: searchTerm,
+      });
+      const response = await apiRequest("GET", `/api/admin/users/page?${params}`);
+      return response.json();
+    },
+  });
+  const users = data?.users ?? [];
+  const total = data?.total ?? 0;
 
   const banMutation = useMutation({
     mutationFn: (id: number) => apiRequest("PATCH", `/api/admin/users/${id}/ban`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] }); toast({ title: "User updated" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users/page"] }); toast({ title: "User updated" }); },
     onError: () => toast({ title: "Failed to update user", variant: "destructive" }),
   });
 
   const adminMutation = useMutation({
     mutationFn: (id: number) => apiRequest("PATCH", `/api/admin/users/${id}/admin`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] }); toast({ title: "User updated" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users/page"] }); toast({ title: "User updated" }); },
     onError: () => toast({ title: "Failed to update user", variant: "destructive" }),
   });
 
   const premiumMutation = useMutation({
     mutationFn: (id: number) => apiRequest("PATCH", `/api/admin/users/${id}/premium`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] }); toast({ title: "User updated" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/users/page"] }); toast({ title: "User updated" }); },
     onError: () => toast({ title: "Failed to update user", variant: "destructive" }),
   });
-
-  const q = search.trim().toLowerCase();
-  const filtered = (users ?? []).filter(u =>
-    !q || u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)
-  );
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>;
 
@@ -46,13 +67,18 @@ export function UsersTab() {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <CardTitle>All Users ({filtered.length}{q ? ` of ${users?.length ?? 0}` : ""})</CardTitle>
+          <CardTitle>
+            All Users ({total.toLocaleString()}{searchTerm ? " matching" : ""})
+          </CardTitle>
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
               placeholder="Search by name or email…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               className="pl-8 h-8 text-sm w-64"
               data-testid="input-user-search"
             />
@@ -60,9 +86,13 @@ export function UsersTab() {
         </div>
       </CardHeader>
       <CardContent>
-        {!filtered.length ? (
+        {isError ? (
+          <p className="py-8 text-center text-sm text-destructive" role="alert" data-testid="users-load-error">
+            Could not load users. Try again in a moment.
+          </p>
+        ) : !users.length ? (
           <p className="text-muted-foreground text-center py-8" data-testid="text-no-users">
-            {q ? "No users match your search." : "No users yet."}
+            {searchTerm ? "No users match your search." : "No users yet."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -77,7 +107,7 @@ export function UsersTab() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((u) => (
+                {users.map((u) => (
                   <tr key={u.id} className="border-b hover:bg-muted/50" data-testid={`user-row-${u.id}`}>
                     <td className="py-3 px-2 font-medium">
                       <Link
@@ -116,6 +146,15 @@ export function UsersTab() {
               </tbody>
             </table>
           </div>
+        )}
+        {!isError && total > 0 && (
+          <AdminPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onPageChange={setPage}
+            disabled={isFetching}
+          />
         )}
       </CardContent>
     </Card>

@@ -1,9 +1,29 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { storage } from "../storage";
 import { requireAuth, requireAdmin } from "../auth";
 import { notificationPreferenceTypeSchema } from "@shared/schema";
 import { registerNotifSSE, unregisterNotifSSE } from "../realtime/notification-sse";
 import { parseGameConfigUpdate } from "../game-config";
+
+const onlineWindowMs = 2 * 60 * 1000;
+const defaultPageSize = 25;
+const maxPageSize = 100;
+
+function parsePagination(query: Request["query"]) {
+  const parsePositiveInteger = (value: unknown, fallback: number): number | null => {
+    if (value === undefined) return fallback;
+    if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  };
+
+  const page = parsePositiveInteger(query.page, 1);
+  const pageSize = parsePositiveInteger(query.pageSize, defaultPageSize);
+  if (page === null || pageSize === null || pageSize > maxPageSize) return null;
+  const offset = (page - 1) * pageSize;
+  if (!Number.isSafeInteger(offset)) return null;
+  return { page, pageSize, offset };
+}
 
 export function registerAdminRoutes(app: Express): void {
   app.get("/api/admin/stats", requireAdmin, async (_req, res) => {
@@ -15,15 +35,61 @@ export function registerAdminRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/users", requireAdmin, async (_req, res) => {
+  app.get("/api/admin/online-users", requireAdmin, async (_req, res) => {
+    const pagination = parsePagination(_req.query);
+    if (!pagination) return res.status(400).json({ error: "Invalid pagination values" });
     try {
-      const users = await storage.getAllUsers();
-      const sanitized = users.map(u => {
+      const checkedAt = new Date();
+      const since = new Date(checkedAt.getTime() - onlineWindowMs).toISOString();
+      const result = await storage.getOnlineUsers(since, pagination.offset, pagination.pageSize);
+      res.json({
+        users: result.items,
+        total: result.total,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        totalPages: Math.ceil(result.total / pagination.pageSize),
+        checkedAt: checkedAt.toISOString(),
+        windowSeconds: onlineWindowMs / 1000,
+      });
+    } catch {
+      res.status(500).json({ error: "Failed to fetch currently active users" });
+    }
+  });
+
+  app.get("/api/admin/users/page", requireAdmin, async (req, res) => {
+    const pagination = parsePagination(req.query);
+    if (!pagination) return res.status(400).json({ error: "Invalid pagination values" });
+    if (req.query.search !== undefined && typeof req.query.search !== "string") {
+      return res.status(400).json({ error: "Invalid user search" });
+    }
+    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 100) : "";
+    try {
+      const result = await storage.getAdminUsers(search, pagination.offset, pagination.pageSize);
+      const sanitized = result.items.map(u => {
         const { passwordHash, ...rest } = u;
         return rest;
       });
-      res.json(sanitized);
+      res.json({
+        users: sanitized,
+        total: result.total,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        totalPages: Math.ceil(result.total / pagination.pageSize),
+      });
     } catch (error) {
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/users", requireAdmin, async (_req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const sanitized = users.map((user) => {
+        const { passwordHash, ...rest } = user;
+        return rest;
+      });
+      res.json(sanitized);
+    } catch {
       res.status(500).json({ error: "Failed to fetch users" });
     }
   });

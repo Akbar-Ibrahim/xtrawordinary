@@ -1,4 +1,4 @@
-import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint } from "./storage";
+import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint, OnlineUserSummary, PageResult, PopularGameSummary } from "./storage";
 import { MemStorage } from "./mem-storage";
 import type {
   Game, GameConfigUpdate, AnagramWordSet, ScrambleWord, DefinitionWord, LetterPoolWord, MakerWord,
@@ -286,10 +286,13 @@ export class MySQLStorage implements IStorage {
   // ── Admin ───────────────────────────────────────────────────────────────────
   async deleteUser(id: number): Promise<void> { return Admin.deleteUser(await this.getDb(), id); }
   async getAllUsers(): Promise<User[]> { return Admin.getAllUsers(await this.getDb()); }
+  async getAdminUsers(search: string, offset: number, limit: number): Promise<PageResult<User>> { return Admin.getAdminUsers(await this.getDb(), search, offset, limit); }
+  async getOnlineUsers(since: string, offset: number, limit: number): Promise<PageResult<OnlineUserSummary>> { return Admin.getOnlineUsers(await this.getDb(), since, offset, limit); }
   async deleteLeaderboardEntry(id: number): Promise<void> { return Admin.deleteLeaderboardEntry(await this.getDb(), id); }
   async getAdminStats(): Promise<{ totalUsers: number; totalGamesPlayed: number; gamesPerSlug: Record<string, number> }> { return Admin.getAdminStats(await this.getDb()); }
   async recordAnalyticsEvent(event: AnalyticsEventInput & { userId?: number | null; occurredAt?: string }): Promise<void> { return Analytics.recordAnalyticsEvent(await this.getDb(), event); }
   async getAnalyticsReport(startDate: string, endDate: string, filters?: AnalyticsReportFilters): Promise<AnalyticsReport> { return Analytics.getAnalyticsReport(await this.getDb(), startDate, endDate, filters); }
+  async getPopularGames(start: string, end: string, limit: number): Promise<PopularGameSummary[]> { return Analytics.getPopularGames(await this.getDb(), start, end, limit); }
   async cleanupAnalyticsEvents(): Promise<number> { return Analytics.cleanupAnalyticsEvents(await this.getDb()); }
   async getAllLeaderboardEntries(): Promise<LeaderboardEntry[]> { return Admin.getAllLeaderboardEntries(await this.getDb()); }
   async createContactMessage(data: InsertContactMessage): Promise<ContactMessage> { return ContactMessages.createContactMessage(await this.getDb(), data); }

@@ -4,7 +4,7 @@ import { NOTIFICATION_PREFERENCE_TYPES } from "@shared/schema";
 import type { NotificationPreferenceType } from "@shared/schema";
 import { getMutualFriendCountsFromEdges, rankFriendSuggestions, type FriendSuggestion } from "./friends/discovery";
 import { SPOKEN_WORD_BANK } from "@shared/spoken-word";
-import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint } from "./storage";
+import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint, OnlineUserSummary, PageResult, PopularGameSummary } from "./storage";
 import { mulberry32 } from "./games/seeded-rng";
 import { gamesData, wordLadderPuzzlesData, ladderRushStartWords, anagramWordSets, scrambleWords, definitionWords, letterPoolBaseWords, generateLetterPool, makerWords, wordDictionary, wordLengthConfig, letterPositionConfig, letterHuntConfig, wordChainConfig, vowelConsonantConfig, wordStackPuzzles, wordSplitPuzzles, wordFusionPuzzles, progressiveRevealWords, shellWordSet, shellWordPuzzles, crackPuzzles, deepShellWordSet, deepShellWordPuzzles, deepCrackPuzzles, wordStretchPuzzles, wordBloomPuzzles, wordDictSet, wordExtensionFallbackPuzzles } from "./game-data";
 import { isOpenChallengeExpired } from "./challenges/expiry";
@@ -1227,6 +1227,35 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  async getAdminUsers(search: string, offset: number, limit: number): Promise<PageResult<User>> {
+    const term = search.trim().toLowerCase();
+    const matchingUsers = Array.from(this.users.values())
+      .filter((user) => !term || user.name.toLowerCase().includes(term) || user.email.toLowerCase().includes(term))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+    return {
+      items: matchingUsers.slice(offset, offset + limit),
+      total: matchingUsers.length,
+    };
+  }
+
+  async getOnlineUsers(since: string, offset: number, limit: number): Promise<PageResult<OnlineUserSummary>> {
+    const cutoff = new Date(since).getTime();
+    const matchingUsers = Array.from(this.users.values())
+      .filter((user) => !!user.lastActiveAt && new Date(user.lastActiveAt).getTime() >= cutoff)
+      .sort((a, b) => (b.lastActiveAt ?? "").localeCompare(a.lastActiveAt ?? "") || b.id - a.id);
+    return {
+      items: matchingUsers.slice(offset, offset + limit).map(({ id, email, name, username, avatarUrl, lastActiveAt }) => ({
+        id,
+        email,
+        name,
+        username,
+        avatarUrl,
+        lastActiveAt: lastActiveAt ?? null,
+      })),
+      total: matchingUsers.length,
+    };
+  }
+
   async deleteLeaderboardEntry(id: number): Promise<void> {
     this.leaderboardEntries = this.leaderboardEntries.filter(e => e.id !== id);
   }
@@ -1264,6 +1293,32 @@ export class MemStorage implements IStorage {
   async getAnalyticsReport(startDate: string, endDate: string, filters?: AnalyticsReportFilters): Promise<AnalyticsReport> {
     await this.analyticsReady;
     return buildAnalyticsReport(this.analyticsEvents, startDate, endDate, filters);
+  }
+
+  async getPopularGames(start: string, end: string, limit: number): Promise<PopularGameSummary[]> {
+    await this.analyticsReady;
+    const startTime = new Date(start).getTime();
+    const endTime = new Date(end).getTime();
+    const counts = new Map<string, number>();
+
+    for (const event of this.analyticsEvents) {
+      if (
+        event.eventName !== "game_start"
+        || !event.gameSlug
+        || new Date(event.occurredAt).getTime() < startTime
+        || new Date(event.occurredAt).getTime() >= endTime
+      ) continue;
+      counts.set(event.gameSlug, (counts.get(event.gameSlug) ?? 0) + 1);
+    }
+
+    const activeGames = new Map((await this.getGames()).map((game) => [game.slug, game.name]));
+    return Array.from(counts.entries())
+      .flatMap(([slug, starts]) => {
+        const name = activeGames.get(slug);
+        return name ? [{ slug, name, starts }] : [];
+      })
+      .sort((a, b) => b.starts - a.starts || a.name.localeCompare(b.name))
+      .slice(0, limit);
   }
 
   async cleanupAnalyticsEvents(): Promise<number> {

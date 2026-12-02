@@ -10,6 +10,7 @@ import { normalizeUsername, validateUsername } from "@shared/usernames";
 import {
   isPendingGoogleSignup,
   PENDING_GOOGLE_SIGNUP_SESSION_KEY,
+  requireAuth,
   type PendingGoogleSignup,
 } from "../auth";
 import { registerEmailVerificationRoutes } from "./email-verification.routes";
@@ -49,6 +50,10 @@ export function registerAuthRoutes(app: Express): void {
         res.json({ user: sanitizeUser(user) });
       });
     })(req, res, next);
+  });
+
+  app.post("/api/auth/heartbeat", requireAuth, (_req, res) => {
+    res.sendStatus(204);
   });
 
   app.post("/api/auth/logout", (req, res) => {

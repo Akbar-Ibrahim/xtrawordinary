@@ -17,6 +17,8 @@ import type { Game, WordWarsTournament, GuildWarsTournament } from "@shared/sche
 import { loadStats, loadStreak, loadFavorites, getDailyChallengeRecord } from "@/lib/game-stats";
 
 import { PremiumBanner } from "@/components/premium-banner";
+import { OverallLeaderboardPreview } from "@/components/overall-leaderboard-preview";
+import { PopularGamesPreview } from "@/components/popular-games-preview";
 
 type TournamentWithCount = WordWarsTournament & { registrationCount: number };
 type ChampionEntry = { id: number; tournamentId: number; userId: number; createdAt: string; user: { id: number; name: string; avatarUrl: string | null } | null; tournament: { id: number; name: string } | null };
@@ -496,6 +498,7 @@ export default function Home() {
             </motion.div>
           </div>
 
+
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -563,7 +566,8 @@ export default function Home() {
             </div>
           </motion.div>
 
-          <section aria-label="Games">
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(230px,1fr)] lg:items-start">
+          <section aria-label="Games" className="min-w-0">
           {isLoading ? (
             <div className={viewMode === "compact" ? "grid sm:grid-cols-2 gap-2" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3"}>
               {[1, 2, 3].map((i) => (
@@ -686,6 +690,15 @@ export default function Home() {
             </motion.div>
           )}
           </section>
+          <aside className="hidden min-w-0 lg:block" aria-label="Leaderboard preview">
+            <div className="sticky top-5">
+              <OverallLeaderboardPreview />
+              <div className="mt-4">
+                <PopularGamesPreview />
+              </div>
+            </div>
+          </aside>
+          </div>
         </div>
       </section>
     </div>

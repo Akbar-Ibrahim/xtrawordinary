@@ -86,6 +86,21 @@ export function registerGamesRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/games/popular", async (_req, res) => {
+    try {
+      const end = new Date();
+      const start = new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const popularGames = await storage.getPopularGames(
+        start.toISOString(),
+        end.toISOString(),
+        5,
+      );
+      res.json({ games: popularGames, periodDays: 30 });
+    } catch {
+      res.status(500).json({ error: "Failed to fetch popular games" });
+    }
+  });
+
   app.get("/api/games/spoken-word-transformations/words", async (req, res) => {
     let seed: number | undefined;
     if (req.query.seed !== undefined) {

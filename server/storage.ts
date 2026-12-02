@@ -13,6 +13,22 @@ export type LengthConstraint = {
   contains?: string;
 };
 
+export type OnlineUserSummary = Pick<
+  User,
+  "id" | "email" | "name" | "username" | "avatarUrl" | "lastActiveAt"
+>;
+
+export type PopularGameSummary = {
+  slug: string;
+  name: string;
+  starts: number;
+};
+
+export type PageResult<T> = {
+  items: T[];
+  total: number;
+};
+
 export type PositionConstraint = {
   position: number;
   letter: string;
@@ -131,10 +147,13 @@ export interface IStorage {
 
   deleteUser(id: number): Promise<void>;
   getAllUsers(): Promise<User[]>;
+  getAdminUsers(search: string, offset: number, limit: number): Promise<PageResult<User>>;
+  getOnlineUsers(since: string, offset: number, limit: number): Promise<PageResult<OnlineUserSummary>>;
   deleteLeaderboardEntry(id: number): Promise<void>;
   getAdminStats(): Promise<{ totalUsers: number; totalGamesPlayed: number; gamesPerSlug: Record<string, number> }>;
   recordAnalyticsEvent(event: AnalyticsEventInput & { userId?: number | null; occurredAt?: string }): Promise<void>;
   getAnalyticsReport(startDate: string, endDate: string, filters?: AnalyticsReportFilters): Promise<AnalyticsReport>;
+  getPopularGames(start: string, end: string, limit: number): Promise<PopularGameSummary[]>;
   cleanupAnalyticsEvents(): Promise<number>;
   getAllLeaderboardEntries(): Promise<LeaderboardEntry[]>;
   createContactMessage(data: InsertContactMessage): Promise<ContactMessage>;

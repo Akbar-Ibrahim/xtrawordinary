@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { AuthLoadingState } from "@/components/auth-loading-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Users, Trophy, BarChart3, Gamepad2, MessageSquare, Swords, Inbox, Flag } from "lucide-react";
+import { Shield, Users, Trophy, BarChart3, Gamepad2, MessageSquare, Swords, Inbox, Flag, Activity } from "lucide-react";
 import { motion } from "framer-motion";
 import { OverviewTab } from "./admin/OverviewTab";
 import { UsersTab } from "./admin/UsersTab";
@@ -16,6 +16,7 @@ import { SiteTab } from "./admin/SiteTab";
 import { ContactMessagesTab } from "./admin/ContactMessagesTab";
 import { GameReportsTab } from "./admin/GameReportsTab";
 import { UserReportsTab } from "./admin/UserReportsTab";
+import { OnlineUsersTab } from "./admin/OnlineUsersTab";
 
 export default function Admin() {
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
@@ -46,6 +47,7 @@ export default function Admin() {
           <TabsList aria-label="Admin sections" className="h-auto min-w-max flex-nowrap justify-start">
             <TabsTrigger value="overview" data-testid="tab-overview"><BarChart3 className="h-4 w-4 mr-1" />Overview</TabsTrigger>
             <TabsTrigger value="users" data-testid="tab-users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
+            <TabsTrigger value="online" data-testid="tab-online"><Activity className="h-4 w-4 mr-1" />Online</TabsTrigger>
             <TabsTrigger value="leaderboard" data-testid="tab-leaderboard"><Trophy className="h-4 w-4 mr-1" />Leaderboard</TabsTrigger>
             <TabsTrigger value="groups" data-testid="tab-groups"><Users className="h-4 w-4 mr-1" />Groups</TabsTrigger>
             <TabsTrigger value="games" data-testid="tab-games"><Gamepad2 className="h-4 w-4 mr-1" />Games</TabsTrigger>
@@ -60,6 +62,7 @@ export default function Admin() {
           </div>
           <TabsContent value="overview"><OverviewTab /></TabsContent>
           <TabsContent value="users"><UsersTab /></TabsContent>
+          <TabsContent value="online"><OnlineUsersTab /></TabsContent>
           <TabsContent value="leaderboard"><LeaderboardTab gameFilter={gameFilter} setGameFilter={setGameFilter} /></TabsContent>
           <TabsContent value="groups"><GroupsTab /></TabsContent>
           <TabsContent value="games"><GamesTab /></TabsContent>
