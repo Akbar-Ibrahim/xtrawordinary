@@ -27,6 +27,7 @@ export const EXPLORE_GAMES: ExploreGame[] = [
   { gameSlug: "word-split", title: "Word Split", description: "Explore ways to divide a word into smaller linked words using all its letters.", path: "/explore/word-split" },
   { gameSlug: "word-fusion", title: "Word Fusion", description: "Combine letters from multiple words and find dictionary words that use the entire pool.", path: "/explore/word-fusion" },
   { gameSlug: "word-roots", title: "Word Roots", description: "Find base words linked to every word you enter.", path: "/explore/word-roots" },
+  { gameSlug: "word-extension", title: "Word Extension", description: "Find dictionary words containing all your letters plus any number of added letters.", path: "/explore/word-extension" },
   { title: "Prefix Search", description: "Find dictionary words that begin with a letter sequence you choose.", path: "/explore/prefix-search" },
   { title: "Suffix Search", description: "Find dictionary words that end with a letter sequence you choose.", path: "/explore/suffix-search" },
   { title: "Contains Search", description: "Find words with a letter sequence strictly inside, not at either end.", path: "/explore/contains-search" },

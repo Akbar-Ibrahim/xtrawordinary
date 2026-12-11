@@ -72,6 +72,62 @@ test("analytics groups guest traffic and game engagement by UTC day and mode", a
   }]);
 });
 
+test("analytics breaks game starts and completions down by UTC date, game, and mode", async () => {
+  const storage = new MemStorage();
+  const events = [
+    { eventName: "game_start" as const, visitorId: "visitor-1", sessionId: "session-1", dedupeKey: "daily-start-1", gameSlug: "word-fusion", gameMode: "timed", occurredAt: "2026-08-26T10:00:00.000Z" },
+    { eventName: "game_completion" as const, visitorId: "visitor-1", sessionId: "session-1", dedupeKey: "daily-completion-1", gameSlug: "word-fusion", gameMode: "timed", occurredAt: "2026-08-26T10:05:00.000Z" },
+    { eventName: "game_start" as const, visitorId: "visitor-2", sessionId: "session-2", dedupeKey: "daily-start-2", gameSlug: "word-fusion", gameMode: "timed", occurredAt: "2026-08-27T11:00:00.000Z" },
+    { eventName: "game_start" as const, visitorId: "visitor-3", sessionId: "session-3", dedupeKey: "daily-start-3", gameSlug: "word-fusion", gameMode: "untimed", occurredAt: "2026-08-27T12:00:00.000Z" },
+  ];
+  for (const event of events) await storage.recordAnalyticsEvent(event);
+
+  const report = await storage.getAnalyticsReport("2026-08-26", "2026-08-27");
+  const timedReport = await storage.getAnalyticsReport("2026-08-26", "2026-08-27", {
+    gameSlug: "word-fusion",
+    gameMode: "timed",
+  });
+
+  assert.deepEqual(report.gamesDaily, [
+    { date: "2026-08-27", gameSlug: "word-fusion", gameMode: "timed", starts: 1, completions: 0, completionRate: 0 },
+    { date: "2026-08-27", gameSlug: "word-fusion", gameMode: "untimed", starts: 1, completions: 0, completionRate: 0 },
+    { date: "2026-08-26", gameSlug: "word-fusion", gameMode: "timed", starts: 1, completions: 1, completionRate: 100 },
+  ]);
+  assert.deepEqual(timedReport.gamesDaily.map(({ date, gameMode }) => ({ date, gameMode })), [
+    { date: "2026-08-27", gameMode: "timed" },
+    { date: "2026-08-26", gameMode: "timed" },
+  ]);
+});
+
+test("Explore page analytics follow the selected dates and ignore game filters", async () => {
+  const storage = new MemStorage();
+  const events = [
+    { eventName: "page_view" as const, visitorId: "visitor-one", sessionId: "session-one", dedupeKey: "explore-one", route: "/explore/word-extension", occurredAt: "2026-08-26T10:00:00.000Z" },
+    { eventName: "page_view" as const, visitorId: "visitor-one", sessionId: "session-one", dedupeKey: "explore-repeat", route: "/explore/word-extension", occurredAt: "2026-08-26T10:01:00.000Z" },
+    { eventName: "page_view" as const, visitorId: "visitor-two", sessionId: "session-two", dedupeKey: "explore-next-day", route: "/explore/word-extension", occurredAt: "2026-08-27T10:00:00.000Z" },
+  ];
+  for (const event of events) await storage.recordAnalyticsEvent(event);
+
+  const report = await storage.getAnalyticsReport("2026-08-26", "2026-08-26", {
+    gameSlug: "word-fusion",
+    gameMode: "timed",
+  });
+
+  assert.deepEqual(report.explorePages.find((page) => page.route === "/explore/word-extension"), {
+    route: "/explore/word-extension",
+    pageViews: 2,
+    uniqueVisitors: 1,
+    sessions: 1,
+  });
+  assert.deepEqual(report.explorePagesDaily.filter((day) => day.route === "/explore/word-extension"), [{
+    date: "2026-08-26",
+    route: "/explore/word-extension",
+    pageViews: 2,
+    uniqueVisitors: 1,
+    sessions: 1,
+  }]);
+});
+
 test("analytics derives activation, audience, retention, comparisons, and game filters", async () => {
   const storage = new MemStorage();
   const events = [

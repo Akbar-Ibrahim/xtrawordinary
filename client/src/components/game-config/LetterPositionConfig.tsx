@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
 import type { GameConfigProps } from "./types";
+import { parseQuizWordCountInput } from "./quiz-word-count";
 
 const LP_QUIZ_MIN_WORDS = 10;
 
@@ -83,11 +84,18 @@ export function LetterPositionConfig({ params, setParams, dialogType, open }: Ga
           <div>
             <label className="text-sm font-medium">Words to find</label>
             <Input
-              type="number" min={1} max={50} placeholder="20"
+              type="number" min={1} max={dialogType === "quiz" ? undefined : 50} step={1} placeholder="20"
               className="mt-1 h-8 text-sm w-24"
               data-testid={`input-${dialogType}-lp-word-count`}
               value={params.wordCount ?? ""}
-              onChange={(e) => setParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
+              onChange={(e) => {
+                if (dialogType === "quiz") {
+                  const parsed = parseQuizWordCountInput(e.target.value);
+                  if (parsed.valid) setParams(p => ({ ...p, wordCount: parsed.value }));
+                  return;
+                }
+                setParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }));
+              }}
             />
           </div>
           <div>

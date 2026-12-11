@@ -184,7 +184,7 @@ function getNextChallenge(current: Challenge): Challenge | null {
   return null;
 }
 
-export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLetters, initialLetterCounts, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; initialLetterCounts?: number[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
+export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLetters, initialLetterCounts, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; initialLetterCounts?: number[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const [survivalTime, setSurvivalTime] = useState(SURVIVAL_TIME_PER_WORD);
@@ -442,7 +442,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
 
-      if (!isOpenEndedClassic && newWordsCompleted >= wordsPerChallenge) {
+      if (initialWordCount !== null && !isOpenEndedClassic && newWordsCompleted >= wordsPerChallenge) {
         stopTimer();
         playSound("win");
         setCompletionMessage(getCompletionMessage(true));
@@ -667,7 +667,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                       {wordsCompleted}
                     </motion.span>
                     <span className="text-sm text-muted-foreground leading-none">
-                      {isSurvival || isOpenEndedClassic
+                      {isSurvival || isOpenEndedClassic || initialWordCount === null
                         ? `word${wordsCompleted !== 1 ? "s" : ""}`
                         : `/ ${wordsPerChallenge} words`}
                     </span>
@@ -692,7 +692,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                     onEnable={freshAnswers.optInWithCurrentRunAnswers}
                   />
 
-                  {!isSurvival && !isOpenEndedClassic && (
+                  {!isSurvival && !isOpenEndedClassic && initialWordCount !== null && (
                     <Progress value={(wordsCompleted / wordsPerChallenge) * 100} data-testid="progress-bar" />
                   )}
 

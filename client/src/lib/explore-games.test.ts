@@ -5,7 +5,7 @@ import { EXPLORE_GAMES, getExploreGame } from "./explore-games";
 test("the Explore directory contains a unique route for every eligible game", () => {
   const gameEntries = EXPLORE_GAMES.filter((entry) => entry.gameSlug);
   const standaloneTools = EXPLORE_GAMES.filter((entry) => !entry.gameSlug);
-  assert.equal(gameEntries.length, 14);
+  assert.equal(gameEntries.length, 15);
   assert.equal(standaloneTools.length, 3);
   assert.equal(new Set(gameEntries.map(({ gameSlug }) => gameSlug)).size, gameEntries.length);
   assert.equal(new Set(EXPLORE_GAMES.map(({ path }) => path)).size, EXPLORE_GAMES.length);

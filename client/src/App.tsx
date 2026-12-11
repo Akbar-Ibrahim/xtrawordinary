@@ -34,6 +34,7 @@ import ShellWordsExplore from "@/pages/shell-words-explore";
 import WordSplitExplore from "@/pages/word-split-explore";
 import WordFusionExplore from "@/pages/word-fusion-explore";
 import WordRootsExplore from "@/pages/word-roots-explore";
+import WordExtensionExplore from "@/pages/word-extension-explore";
 import PrefixSearchExplore from "@/pages/letter-sequence-explore/prefix";
 import SuffixSearchExplore from "@/pages/letter-sequence-explore/suffix";
 import ContainsSearchExplore from "@/pages/letter-sequence-explore/contains";
@@ -107,6 +108,7 @@ function Router() {
       <Route path="/explore/word-split" component={WordSplitExplore} />
       <Route path="/explore/word-fusion" component={WordFusionExplore} />
       <Route path="/explore/word-roots" component={WordRootsExplore} />
+      <Route path="/explore/word-extension" component={WordExtensionExplore} />
       <Route path="/explore/prefix-search" component={PrefixSearchExplore} />
       <Route path="/explore/suffix-search" component={SuffixSearchExplore} />
       <Route path="/explore/contains-search" component={ContainsSearchExplore} />

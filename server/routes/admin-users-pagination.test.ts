@@ -88,6 +88,7 @@ test("admin user and online endpoints return page rows with independent total co
   assert.equal(usersResponse.body.total, 2);
   assert.equal(usersResponse.body.users.length, 1);
   assert.equal(usersResponse.body.page, 2);
+  assert.equal(usersResponse.body.users[0].lastActiveAt, now);
   assert.equal("passwordHash" in usersResponse.body.users[0], false);
 
   const onlineResponse = responseRecorder();

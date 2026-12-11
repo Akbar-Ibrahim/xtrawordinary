@@ -52,7 +52,7 @@ test("analytics CSV contains aggregate sections without raw identities", () => {
     sessionId: "private-return",
     dedupeKey: "private-return-event",
     userId: 8675309,
-    route: "/",
+    route: "/explore/word-extension",
     occurredAt: "2025-06-02T12:30:00.000Z",
   }], "2025-06-01", "2025-06-02", { gameSlug: "word-fusion", gameMode: "timed" });
   const csv = analyticsReportToCsv(report);
@@ -60,7 +60,7 @@ test("analytics CSV contains aggregate sections without raw identities", () => {
 
   assert.deepEqual(rows[0], [
     "section", "date", "game_slug", "game_mode", "metric", "current_value",
-    "previous_value", "change_percent", "metric_scope",
+    "previous_value", "change_percent", "metric_scope", "route",
   ]);
   assert.match(csv, /summary/);
   assert.match(csv, /funnel/);
@@ -77,6 +77,10 @@ test("analytics CSV contains aggregate sections without raw identities", () => {
   assert.match(csv, /signup_to_play_by_game_mode_cohort,2025-06-01,word-fusion,timed,registeredUsers,1/);
   assert.match(csv, /signup_to_play_by_game_mode_cohort,2025-06-01,word-fusion,timed,firstGameStartSameSession,1/);
   assert.match(csv, /signup_to_play_by_game_mode_cohort,2025-06-01,word-fusion,untimed,firstGameStartSameSession,1/);
+  assert.match(csv, /game_daily,2025-06-01,word-fusion,timed,starts,2,,,game_mode_day_breakdown/);
+  assert.match(csv, /game_daily,2025-06-01,word-fusion,timed,completions,1,,,game_mode_day_breakdown/);
+  assert.match(csv, /explore_page,,,,pageViews,1,,,explore_page,\/explore\/word-extension/);
+  assert.match(csv, /explore_page_daily,2025-06-02,,,pageViews,1,,,explore_page_day,\/explore\/word-extension/);
   assert.match(csv, /audience,,,,firstObservedSessions,1,,,sitewide/);
   assert.match(csv, /audience,,,,subsequentSessions,1,,,sitewide/);
   assert.match(csv, /word-fusion/);

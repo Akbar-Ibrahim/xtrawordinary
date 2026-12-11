@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import type { GameConfigProps } from "./types";
+import { parseQuizWordCountInput } from "./quiz-word-count";
 
 const WL_MIN_WORDS = 10;
 
@@ -106,17 +107,30 @@ export function WordLengthConfig({ params, setParams, dialogType, open }: GameCo
                 type="number"
                 min={1}
                 max={wlCountData?.count ?? undefined}
-                value={params.wordCount ?? 20}
+                step={1}
+                value={params.wordCount ?? (dialogType === "quiz" ? 100 : 20)}
                 onChange={(e) => {
+                  if (dialogType === "quiz") {
+                    const parsed = parseQuizWordCountInput(e.target.value);
+                    if (parsed.valid && parsed.value !== undefined) {
+                      setParams(p => ({ ...p, wordCount: parsed.value }));
+                    }
+                    return;
+                  }
                   const v = Math.max(1, parseInt(e.target.value) || 1);
                   setParams(p => ({ ...p, wordCount: v }));
                 }}
                 className="w-24 h-8 rounded-md border border-input bg-background px-2 text-sm"
                 data-testid={`input-${dialogType}-wl-word-count`}
               />
-              {wlCountData?.ok && (params.wordCount ?? 20) > wlCountData.count && (
+              {dialogType !== "quiz" && wlCountData?.ok && (params.wordCount ?? 20) > wlCountData.count && (
                 <p className="text-xs text-destructive" data-testid={wordCountErrorTestId}>
                   Max {wlCountData.count} for this filter
+                </p>
+              )}
+              {dialogType === "quiz" && wlCountData?.ok && (params.wordCount ?? 100) > wlCountData.count && (
+                <p className="text-xs text-destructive" role="alert" data-testid={wordCountErrorTestId}>
+                  The target exceeds the {wlCountData.count} matching words available. Lower the target or adjust the filters.
                 </p>
               )}
             </div>

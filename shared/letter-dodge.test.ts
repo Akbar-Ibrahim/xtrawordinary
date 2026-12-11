@@ -4,6 +4,7 @@ import {
   getLetterDodgeChallengeModeLabel,
   getLetterDodgeChallengeSurvival,
   getLetterDodgeLeaderboardSlug,
+  getLetterDodgeWordScore,
   LETTER_DODGE_GAME_MODES,
   LETTER_DODGE_VARIANTS,
   parseLetterDodgeDifficulty,
@@ -92,6 +93,13 @@ assert.equal(
   "Standard",
 );
 assert.equal(getLetterDodgeChallengeModeLabel(null), "Standard");
+
+assert.equal(getLetterDodgeWordScore(0), 100);
+assert.equal(getLetterDodgeWordScore(1), 125);
+assert.equal(getLetterDodgeWordScore(5), 225);
+assert.equal(getLetterDodgeWordScore(12), 400);
+assert.throws(() => getLetterDodgeWordScore(-1), RangeError);
+assert.throws(() => getLetterDodgeWordScore(1.5), RangeError);
 
 assert.throws(
   () => getLetterDodgeLeaderboardSlug("unknown" as LetterDodgeDifficulty),

@@ -420,7 +420,7 @@ type GameState =
   | "level_complete" // Level finished, showing options
   | "game_over";     // Lost the game
 
-export function LetterBalanceGame({ initialChallenge, customConstraint, groupSeed, locked, quizMode, customPlay, initialSurvival, initialTimeLimit, initialWordCount, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: { category: VariationCategory; level: LevelType; consonantCount?: number }; customConstraint?: CustomLbConstraint; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialTimeLimit?: number; initialWordCount?: number; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
+export function LetterBalanceGame({ initialChallenge, customConstraint, groupSeed, locked, quizMode, customPlay, initialSurvival, initialTimeLimit, initialWordCount, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: { category: VariationCategory; level: LevelType; consonantCount?: number }; customConstraint?: CustomLbConstraint; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialTimeLimit?: number; initialWordCount?: number | null; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const canSuggestSurvival =
@@ -881,7 +881,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
 
       setTimeout(() => {
         setFeedback(null);
-        if (!isOpenEndedClassic && !isSurvivalRef.current && newWordsCompleted >= wordsPerLevel) {
+        if (initialWordCount !== null && !isOpenEndedClassic && !isSurvivalRef.current && newWordsCompleted >= wordsPerLevel) {
           setCompletionMessage(getCompletionMessage(true));
           setGameState("level_complete");
         } else {
@@ -1711,7 +1711,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
                     </Badge>
                   )}
                 </div>
-                {!isSurvivalRef.current && !isOpenEndedClassic && (
+                {!isSurvivalRef.current && !isOpenEndedClassic && initialWordCount !== null && (
                   <Progress value={(wordsCompleted / wordsPerLevel) * 100} className="h-2" />
                 )}
               </div>
@@ -1728,7 +1728,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
                   {wordsCompleted}
                 </motion.span>
                 <span className="text-sm text-muted-foreground leading-none">
-                  {isSurvivalRef.current || isOpenEndedClassic
+                  {isSurvivalRef.current || isOpenEndedClassic || initialWordCount === null
                     ? `word${wordsCompleted !== 1 ? "s" : ""}`
                     : `/ ${wordsPerLevel} words`}
                 </span>

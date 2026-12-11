@@ -1,3 +1,6 @@
+export const LETTER_POOL_MIN_WORD_LENGTH = 4;
+export const LETTER_POOL_MAX_WORD_LENGTH = 8;
+
 export const LETTER_POOL_SESSION_VARIANTS = [
   {
     variation: "with-pool",

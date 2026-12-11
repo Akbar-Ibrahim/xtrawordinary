@@ -6,6 +6,7 @@ import type {
   AnalyticsEventName,
   AnalyticsEventRecord,
   AnalyticsFunnelReport,
+  AnalyticsGameDailyReport,
   AnalyticsReport,
   AnalyticsReportFilters,
   AnalyticsRetentionCohort,
@@ -16,6 +17,7 @@ import {
   buildSignupToPlayByGameModeAndCohort,
   buildSignupToPlayCohorts,
 } from "./signup-to-play";
+import { buildExplorePageAnalytics } from "./explore-page-analytics";
 
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 export const MAX_ANALYTICS_EVENTS = 50_000;
@@ -171,6 +173,7 @@ function buildReportCore(
   const gameEvents = inRange.filter((event) =>
     isGameEvent(event) && matchesGameFilter(event, filters)
   );
+  const explorePageAnalytics = buildExplorePageAnalytics(inRange, startDate, endDate);
 
   const dailyMap = new Map<string, AnalyticsDailyReport>();
   const dailyVisitors = new Map<string, Set<string>>();
@@ -192,6 +195,7 @@ function buildReportCore(
   const registrationTimes = new Map<number, number>();
   const postRegistrationPlayers = new Set<number>();
   const games = new Map<string, { gameSlug: string; gameMode: string; starts: number; completions: number }>();
+  const gamesDaily = new Map<string, Omit<AnalyticsGameDailyReport, "completionRate">>();
 
   for (const event of inRange) {
     const date = utcDateKey(event.occurredAt);
@@ -241,6 +245,18 @@ function buildReportCore(
       if (event.eventName === "game_start") current.starts++;
       else current.completions++;
       games.set(key, current);
+
+      const dailyKey = `${date}\u0000${event.gameSlug}\u0000${gameMode}`;
+      const dailyGame = gamesDaily.get(dailyKey) ?? {
+        date,
+        gameSlug: event.gameSlug,
+        gameMode,
+        starts: 0,
+        completions: 0,
+      };
+      if (event.eventName === "game_start") dailyGame.starts++;
+      else dailyGame.completions++;
+      gamesDaily.set(dailyKey, dailyGame);
     }
   }
 
@@ -294,6 +310,17 @@ function buildReportCore(
     games: [...games.values()]
       .map((game) => ({ ...game, completionRate: rate(game.completions, game.starts) }))
       .sort((a, b) => b.starts - a.starts || b.completions - a.completions || a.gameSlug.localeCompare(b.gameSlug)),
+    gamesDaily: [...gamesDaily.values()]
+      .map((game) => ({ ...game, completionRate: rate(game.completions, game.starts) }))
+      .sort((a, b) =>
+        b.date.localeCompare(a.date) ||
+        b.starts - a.starts ||
+        b.completions - a.completions ||
+        a.gameSlug.localeCompare(b.gameSlug) ||
+        a.gameMode.localeCompare(b.gameMode),
+      ),
+    explorePages: explorePageAnalytics.pages,
+    explorePagesDaily: explorePageAnalytics.daily,
     funnel,
     audience,
     retention: buildRetention(events, startDate, endDate, firstSeenByVisitor),

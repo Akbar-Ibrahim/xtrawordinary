@@ -8,10 +8,19 @@ import { Play, Sparkles } from "lucide-react";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
 import { getLettersForCount, LETTER_FREQUENCY_CHALLENGE_COUNTS } from "@/components/games/letter-frequency";
 import { NoRepeatsConfig } from "@/components/game-config";
+import { CustomPlayWordCountField } from "./CustomPlayWordCountField";
 import type { Game } from "@shared/schema";
 
 const LP_QUIZ_MIN_WORDS = 10;
 const WL_MIN_WORDS = 10;
+const WORD_COUNT_CUSTOM_PLAY_SLUGS = new Set([
+  "letter-position",
+  "letter-hunt",
+  "letter-frequency",
+  "letter-balance",
+  "word-length",
+  "letter-dodge",
+]);
 
 interface Props {
   open: boolean;
@@ -24,6 +33,7 @@ interface Props {
 export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Props) {
   const [customPlayParams, setCustomPlayParams] = useState<Record<string, any>>({});
   const [lbCustomMode, setLbCustomMode] = useState<"count" | "structural">("count");
+  const [wordCountValid, setWordCountValid] = useState(true);
 
   const customLpLetter = (customPlayParams.letter as string | undefined)?.toUpperCase() || undefined;
   const customLpPosition = customPlayParams.position ? Number(customPlayParams.position) : undefined;
@@ -64,6 +74,7 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
     if (!isOpen) {
       setCustomPlayParams({});
       setLbCustomMode("count");
+      setWordCountValid(true);
     }
   };
 
@@ -123,16 +134,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
               )}
               {!customPlayParams.survival && (
                 <>
-                  <div>
-                    <label className="text-sm font-medium">Words to find</label>
-                    <Input
-                      type="number" min={1} max={50} placeholder="20"
-                      className="mt-1 h-8 text-sm w-24"
-                      data-testid="input-custom-lp-word-count"
-                      value={customPlayParams.wordCount ?? ""}
-                      onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                    />
-                  </div>
+                  <CustomPlayWordCountField
+                    label="Words to find"
+                    testId="input-custom-lp-word-count"
+                    value={customPlayParams.wordCount}
+                    onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                    onValidityChange={setWordCountValid}
+                  />
                   <div>
                     <label className="text-sm font-medium">Time limit</label>
                     <div className="flex gap-1 mt-1 flex-wrap">
@@ -207,16 +215,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
               )}
               {!customPlayParams.survival && (
                 <>
-                  <div>
-                    <label className="text-sm font-medium">Words to find</label>
-                    <Input
-                      type="number" min={1} max={50} placeholder="20"
-                      className="mt-1 h-8 text-sm w-24"
-                      data-testid="input-custom-hunt-word-count"
-                      value={customPlayParams.wordCount ?? ""}
-                      onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                    />
-                  </div>
+                  <CustomPlayWordCountField
+                    label="Words to find"
+                    testId="input-custom-hunt-word-count"
+                    value={customPlayParams.wordCount}
+                    onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                    onValidityChange={setWordCountValid}
+                  />
                   <div>
                     <label className="text-sm font-medium">Time limit</label>
                     <div className="flex gap-1 mt-1 flex-wrap">
@@ -307,16 +312,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
               )}
               {!customPlayParams.survival && (
                 <>
-                  <div>
-                    <label className="text-sm font-medium">Words to submit</label>
-                    <Input
-                      type="number" min={1} max={50} placeholder="20"
-                      className="mt-1 h-8 text-sm w-24"
-                      data-testid="input-custom-dodge-word-count"
-                      value={customPlayParams.wordCount ?? ""}
-                      onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                    />
-                  </div>
+                  <CustomPlayWordCountField
+                    label="Words to submit"
+                    testId="input-custom-dodge-word-count"
+                    value={customPlayParams.wordCount}
+                    onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                    onValidityChange={setWordCountValid}
+                  />
                   <div>
                     <label className="text-sm font-medium">Time limit</label>
                     <div className="flex gap-1 mt-1 flex-wrap">
@@ -476,16 +478,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
               )}
               {!customPlayParams.survival && (
                 <>
-                  <div>
-                    <label className="text-sm font-medium">Words to find</label>
-                    <Input
-                      type="number" min={1} max={50} placeholder="20"
-                      className="mt-1 h-8 text-sm w-24"
-                      data-testid="input-custom-freq-word-count"
-                      value={customPlayParams.wordCount ?? ""}
-                      onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                    />
-                  </div>
+                  <CustomPlayWordCountField
+                    label="Words to find"
+                    testId="input-custom-freq-word-count"
+                    value={customPlayParams.wordCount}
+                    onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                    onValidityChange={setWordCountValid}
+                  />
                   <div>
                     <label className="text-sm font-medium">Time limit</label>
                     <div className="flex gap-1 mt-1 flex-wrap">
@@ -690,16 +689,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                 )}
                 {!customPlayParams.survival && (
                   <>
-                    <div>
-                      <label className="text-sm font-medium">Words to find</label>
-                      <Input
-                        type="number" min={1} max={50} placeholder="20"
-                        className="mt-1 h-8 text-sm w-24"
-                        data-testid="input-custom-lb-word-count"
-                        value={customPlayParams.wordCount ?? ""}
-                        onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                      />
-                    </div>
+                    <CustomPlayWordCountField
+                      label="Words to find"
+                      testId="input-custom-lb-word-count"
+                      value={customPlayParams.wordCount}
+                      onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                      onValidityChange={setWordCountValid}
+                    />
                     <div>
                       <label className="text-sm font-medium">Time limit</label>
                       <div className="flex gap-1 mt-1 flex-wrap">
@@ -789,16 +785,18 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
               )}
               {!customPlayParams.survival && (
                 <>
-                  <div>
-                    <label className="text-sm font-medium">Words to find</label>
-                    <Input
-                      type="number" min={1} max={wlCustomCountData?.count ?? 50} placeholder="20"
-                      className="mt-1 h-8 text-sm w-24"
-                      data-testid="input-custom-wl-word-count"
-                      value={customPlayParams.wordCount ?? ""}
-                      onChange={(e) => setCustomPlayParams(p => ({ ...p, wordCount: e.target.value === "" ? undefined : Math.min(wlCustomCountData?.count ?? 50, Math.max(1, parseInt(e.target.value) || 1)) }))}
-                    />
-                  </div>
+                  <CustomPlayWordCountField
+                    label="Words to find"
+                    testId="input-custom-wl-word-count"
+                    value={customPlayParams.wordCount}
+                    onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
+                    onValidityChange={setWordCountValid}
+                  />
+                  {wlCustomCountData && customPlayParams.wordCount > wlCustomCountData.count && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      This target exceeds the {wlCustomCountData.count} matching words currently available.
+                    </p>
+                  )}
                   <div>
                     <label className="text-sm font-medium">Time limit</label>
                     <div className="flex gap-1 mt-1 flex-wrap">
@@ -839,7 +837,10 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                   type="button"
                   size="sm"
                   variant={customPlayParams.survival ? "default" : "outline"}
-                  onClick={() => setCustomPlayParams(({ wordCount: _wc, timeLimit: _tl, ...rest }) => ({ ...rest, survival: true }))}
+                  onClick={() => {
+                    setWordCountValid(true);
+                    setCustomPlayParams(({ wordCount: _wc, timeLimit: _tl, ...rest }) => ({ ...rest, survival: true }));
+                  }}
                   data-testid="button-custom-mode-survival"
                 >
                   Survival (8s/word)
@@ -851,9 +852,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
           <Button
             className="w-full gap-2"
             onClick={() => {
-              onPlay(customPlayParams);
+              const params = WORD_COUNT_CUSTOM_PLAY_SLUGS.has(slug) && !customPlayParams.survival
+                ? { ...customPlayParams, wordCount: customPlayParams.wordCount ?? null }
+                : customPlayParams;
+              onPlay(params);
             }}
             disabled={
+              !wordCountValid ||
               (slug === "letter-balance" && customPlayParams.vowels === undefined && customPlayParams.consonants === undefined && !customPlayParams.category) ||
               (slug === "letter-balance" && customPlayParams.category === "locked_balance" && (!customPlayParams.level || !customPlayParams.consonantCount)) ||
               (slug === "word-length" && (!wlCustomLength || wlCustomCountFetching || !wlCustomCountData || !wlCustomCountData.ok)) ||

@@ -18,8 +18,13 @@ test("Overview exposes keyboard-accessible analytics tabs and displays one secti
   );
 
   assert.match(html, /role="tablist"/);
-  for (const section of ["period", "pulse", "activation", "signup-play", "audience", "games", "daily", "totals"]) {
+  assert.match(html, /aria-label="Analytics overview sections"/);
+  for (const section of ["period", "pulse", "activation", "signup-play", "audience", "games", "explore", "daily", "totals"]) {
     assert.match(html, new RegExp(`data-testid="overview-section-${section}"`));
+    assert.match(
+      html,
+      new RegExp(`<button[^>]*role="tab"[^>]*data-testid="overview-section-${section}"`),
+    );
   }
   assert.match(html, /data-state="active"[^>]*data-testid="overview-section-period"/);
   assert.match(html, /data-testid="overview-panel-period"/);

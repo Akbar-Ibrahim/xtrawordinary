@@ -80,8 +80,9 @@ function getSettingsSummary(slug: string, params: Record<string, any>): string {
   }
 
   const details = ["A shared challenge will be selected using this game's standard rules."];
-  if (params.wordCount !== undefined) {
-    details.push(`${params.wordCount} words`);
+  const wordCount = params.wordCount ?? (slug === "word-length" ? 100 : undefined);
+  if (wordCount !== undefined) {
+    details.push(`${wordCount} words`);
   }
   const timeLimit = params.timeLimit ?? params.timeLimitSeconds;
   if (typeof timeLimit === "number") {

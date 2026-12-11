@@ -2,6 +2,7 @@ import type { Game, GameConfigUpdate, AnagramWordSet, ScrambleWord, DefinitionWo
 import { notificationTypeSchema } from "@shared/schema";
 import { NOTIFICATION_PREFERENCE_TYPES } from "@shared/schema";
 import type { NotificationPreferenceType } from "@shared/schema";
+import { LETTER_POOL_MAX_WORD_LENGTH, LETTER_POOL_MIN_WORD_LENGTH } from "@shared/letter-pool";
 import { getMutualFriendCountsFromEdges, rankFriendSuggestions, type FriendSuggestion } from "./friends/discovery";
 import { SPOKEN_WORD_BANK } from "@shared/spoken-word";
 import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint, OnlineUserSummary, PageResult, PopularGameSummary } from "./storage";
@@ -164,10 +165,15 @@ export class MemStorage implements IStorage {
   }
 
   async getLetterPoolWords(): Promise<LetterPoolWord[]> {
-    return letterPoolBaseWords.map(w => ({
-      ...w,
-      letterPool: generateLetterPool(w.word),
-    }));
+    return letterPoolBaseWords
+      .filter(w =>
+        w.word.length >= LETTER_POOL_MIN_WORD_LENGTH &&
+        w.word.length <= LETTER_POOL_MAX_WORD_LENGTH,
+      )
+      .map(w => ({
+        ...w,
+        letterPool: generateLetterPool(w.word),
+      }));
   }
 
   async getMakerWords(): Promise<MakerWord[]> {

@@ -7,6 +7,7 @@ import {
   AnalyticsAudience,
   AnalyticsComparison,
   AnalyticsDailyTable,
+  AnalyticsExplore,
   AnalyticsFunnel,
   AnalyticsGames,
   AnalyticsRetention,
@@ -23,6 +24,7 @@ const sections = [
   { value: "signup-play", label: "Signup to Play" },
   { value: "audience", label: "Audience & Retention" },
   { value: "games", label: "Games" },
+  { value: "explore", label: "Explore" },
   { value: "daily", label: "Daily Detail" },
   { value: "totals", label: "Site Totals" },
 ] as const;
@@ -56,7 +58,7 @@ export function AnalyticsSections({
   return (
     <Tabs defaultValue="period" className="space-y-4">
       <div className="max-w-full overflow-x-auto pb-1 scrollbar-none" data-testid="overview-sections-scroll">
-        <TabsList aria-label="Overview sections" className="h-auto min-w-max flex-nowrap justify-start gap-1">
+        <TabsList aria-label="Analytics overview sections" className="h-auto min-w-max flex-nowrap justify-start gap-1">
           {sections.map(section => (
             <TabsTrigger
               key={section.value}
@@ -96,7 +98,12 @@ export function AnalyticsSections({
         ))}
       </TabsContent>
       <TabsContent value="games" data-testid="overview-panel-games">
-        {reportContent(data => <AnalyticsGames games={data.games} catalog={games} />)}
+        {reportContent(data => <AnalyticsGames games={data.games} dailyGames={data.gamesDaily} catalog={games} />)}
+      </TabsContent>
+      <TabsContent value="explore" data-testid="overview-panel-explore">
+        {reportContent(data => (
+          <AnalyticsExplore pages={data.explorePages} dailyPages={data.explorePagesDaily} />
+        ))}
       </TabsContent>
       <TabsContent value="daily" data-testid="overview-panel-daily">
         {reportContent(data => <AnalyticsDailyTable days={data.daily} />)}

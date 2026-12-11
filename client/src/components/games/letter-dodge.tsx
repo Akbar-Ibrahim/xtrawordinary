@@ -25,6 +25,7 @@ import { FreshAnswerOptIn, FreshAnswerToggle } from "./custom-fresh-answers-cont
 import { SurvivalSuggestion, SURVIVAL_SUGGESTION_WORD_THRESHOLD } from "./survival-suggestion";
 import { PersonalBestPair } from "./personal-best-pair";
 import {
+  getLetterDodgeWordScore,
   getLetterDodgeLeaderboardSlug,
   type LetterDodgeDifficulty,
 } from "@shared/letter-dodge";
@@ -87,11 +88,6 @@ function getForbiddenInWord(word: string, forbidden: string[]): string[] {
   return forbidden.filter((l) => upper.includes(l));
 }
 
-function scoreWord(word: string): number {
-  const len = word.length;
-  return len * 10 + (len >= 7 ? 20 : 0);
-}
-
 interface FoundWord {
   word: string;
   score: number;
@@ -119,7 +115,7 @@ export function LetterDodgeGame({
   onPlayAgain?: () => void;
   initialDifficulty?: DodgeDifficulty;
   initialSurvival?: boolean;
-  initialWordCount?: number;
+  initialWordCount?: number | null;
   initialTimeLimit?: number;
   initialForbiddenLetters?: string[];
   isUntimed?: boolean;
@@ -333,7 +329,7 @@ export function LetterDodgeGame({
         return;
       }
 
-      const pts = scoreWord(upper);
+      const pts = getLetterDodgeWordScore(forbiddenLetters.length);
       playSound("correct");
       const newWord: FoundWord = { word: upper, score: pts };
       setScore((prev) => {
@@ -351,7 +347,7 @@ export function LetterDodgeGame({
 
       // End game when word count target is reached (classic mode only)
       const wordsToComplete = initialWordCount ?? 100;
-      if (!isOpenEndedClassic && !isSurvivalRef.current && foundWordsRef.current.length >= wordsToComplete) {
+      if (initialWordCount !== null && !isOpenEndedClassic && !isSurvivalRef.current && foundWordsRef.current.length >= wordsToComplete) {
         stopTimer();
         setCompletionMessage(getCompletionMessage(true));
         setGameStatus("finished");

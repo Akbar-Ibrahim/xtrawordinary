@@ -8,3 +8,4 @@ export { AnalyticsSignupToPlay } from "./AnalyticsSignupToPlay";
 export { AnalyticsToolbar } from "./AnalyticsToolbar";
 export { AnalyticsTrends, EmptyState } from "./AnalyticsTrends";
 export { AnalyticsDailyTable } from "./AnalyticsDailyTable";
+export { AnalyticsExplore } from "./AnalyticsExplore";

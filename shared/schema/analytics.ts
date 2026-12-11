@@ -47,6 +47,21 @@ export interface AnalyticsGameReport {
   completionRate: number;
 }
 
+export interface AnalyticsGameDailyReport extends AnalyticsGameReport {
+  date: string;
+}
+
+export interface AnalyticsExplorePageReport {
+  route: string;
+  pageViews: number;
+  uniqueVisitors: number;
+  sessions: number;
+}
+
+export interface AnalyticsExplorePageDailyReport extends AnalyticsExplorePageReport {
+  date: string;
+}
+
 export interface AnalyticsFunnelReport {
   visitors: number;
   gameStarters: number;
@@ -143,6 +158,9 @@ export interface AnalyticsReport {
   totals: Omit<AnalyticsDailyReport, "date">;
   daily: AnalyticsDailyReport[];
   games: AnalyticsGameReport[];
+  gamesDaily: AnalyticsGameDailyReport[];
+  explorePages: AnalyticsExplorePageReport[];
+  explorePagesDaily: AnalyticsExplorePageDailyReport[];
   funnel: AnalyticsFunnelReport;
   audience: AnalyticsAudienceReport;
   retention: AnalyticsRetentionCohort[];

@@ -7,6 +7,7 @@ interface AnalyticsMetricRow {
   date?: string;
   gameSlug?: string;
   gameMode?: string;
+  route?: string;
   metric: string;
   value: CsvValue;
   previousValue?: CsvValue;
@@ -31,6 +32,7 @@ function addMetricRow(rows: CsvValue[][], row: AnalyticsMetricRow): void {
     row.previousValue ?? "",
     row.changePercent ?? "",
     row.metricScope,
+    row.route ?? "",
   ]);
 }
 
@@ -42,7 +44,7 @@ function gameActivityScope(report: AnalyticsReport): string {
 
 export function analyticsReportToCsv(report: AnalyticsReport): string {
   const rows: CsvValue[][] = [
-    ["section", "date", "game_slug", "game_mode", "metric", "current_value", "previous_value", "change_percent", "metric_scope"],
+    ["section", "date", "game_slug", "game_mode", "metric", "current_value", "previous_value", "change_percent", "metric_scope", "route"],
   ];
   const activityScope = gameActivityScope(report);
   const filters = report.filters;
@@ -87,6 +89,60 @@ export function analyticsReportToCsv(report: AnalyticsReport): string {
     addMetricRow(rows, { section: "game", gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "starts", value: game.starts, metricScope: "game_mode_breakdown" });
     addMetricRow(rows, { section: "game", gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "completions", value: game.completions, metricScope: "game_mode_breakdown" });
     addMetricRow(rows, { section: "game", gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "completionRate", value: game.completionRate, metricScope: "game_mode_breakdown" });
+  }
+  for (const game of report.gamesDaily) {
+    addMetricRow(rows, { section: "game_daily", date: game.date, gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "starts", value: game.starts, metricScope: "game_mode_day_breakdown" });
+    addMetricRow(rows, { section: "game_daily", date: game.date, gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "completions", value: game.completions, metricScope: "game_mode_day_breakdown" });
+    addMetricRow(rows, { section: "game_daily", date: game.date, gameSlug: game.gameSlug, gameMode: game.gameMode, metric: "completionRate", value: game.completionRate, metricScope: "game_mode_day_breakdown" });
+  }
+  for (const page of report.explorePages) {
+    addMetricRow(rows, {
+      section: "explore_page",
+      route: page.route,
+      metric: "pageViews",
+      value: page.pageViews,
+      metricScope: "explore_page",
+    });
+    addMetricRow(rows, {
+      section: "explore_page",
+      route: page.route,
+      metric: "uniqueVisitors",
+      value: page.uniqueVisitors,
+      metricScope: "explore_page",
+    });
+    addMetricRow(rows, {
+      section: "explore_page",
+      route: page.route,
+      metric: "sessions",
+      value: page.sessions,
+      metricScope: "explore_page",
+    });
+  }
+  for (const page of report.explorePagesDaily) {
+    addMetricRow(rows, {
+      section: "explore_page_daily",
+      date: page.date,
+      route: page.route,
+      metric: "pageViews",
+      value: page.pageViews,
+      metricScope: "explore_page_day",
+    });
+    addMetricRow(rows, {
+      section: "explore_page_daily",
+      date: page.date,
+      route: page.route,
+      metric: "uniqueVisitors",
+      value: page.uniqueVisitors,
+      metricScope: "explore_page_day",
+    });
+    addMetricRow(rows, {
+      section: "explore_page_daily",
+      date: page.date,
+      route: page.route,
+      metric: "sessions",
+      value: page.sessions,
+      metricScope: "explore_page_day",
+    });
   }
   for (const [metric, value] of Object.entries(report.funnel)) {
     const isSitewide = metric === "visitors" || metric === "registrations" || metric === "visitorToRegistrationRate";

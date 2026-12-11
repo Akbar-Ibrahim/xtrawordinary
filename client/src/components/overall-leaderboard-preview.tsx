@@ -100,12 +100,19 @@ export function OverallLeaderboardPreview() {
                     <rank.Icon className={`h-4 w-4 ${rank.color}`} aria-hidden="true" />
                     <span className="sr-only">{rank.label} place</span>
                   </div>
-                  <UserAvatar
-                    name={entry.playerName}
-                    avatarUrl={entry.playerAvatarUrl}
-                    className="h-8 w-8 text-[10px]"
-                    data-testid={`overall-leaderboard-avatar-${index + 1}`}
-                  />
+                  <Link
+                    href={`/u/${entry.username}`}
+                    aria-label={`View ${entry.playerName}'s profile`}
+                    className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    data-testid={`overall-leaderboard-avatar-link-${index + 1}`}
+                  >
+                    <UserAvatar
+                      name={entry.playerName}
+                      avatarUrl={entry.playerAvatarUrl}
+                      className="h-8 w-8 text-[10px]"
+                      data-testid={`overall-leaderboard-avatar-${index + 1}`}
+                    />
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/u/${entry.username}`}
@@ -113,10 +120,10 @@ export function OverallLeaderboardPreview() {
                       data-testid={`overall-leaderboard-player-${index + 1}`}
                     >
                       {entry.playerName}
+                      <span className="mt-0.5 block break-all text-[10px] font-normal leading-tight text-muted-foreground">
+                        @{entry.username}
+                      </span>
                     </Link>
-                    <p className="mt-0.5 break-all text-[10px] leading-tight text-muted-foreground">
-                      @{entry.username}
-                    </p>
                   </div>
                   <span className="shrink-0 text-right font-mono text-sm font-bold tabular-nums text-foreground">
                     <span className="sr-only">Score: </span>

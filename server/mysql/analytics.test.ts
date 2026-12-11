@@ -154,6 +154,15 @@ test("MySQL reports registration cohorts from account-linked activity through Da
     {
       eventName: "page_view",
       visitorId: "registered-visitor",
+      sessionId: "signup",
+      dedupeKey: "mysql-explore-page",
+      userId: 22,
+      route: "/explore/word-extension",
+      occurredAt: atUtcNoon(cohortDate),
+    },
+    {
+      eventName: "page_view",
+      visitorId: "registered-visitor",
       sessionId: "day-one",
       dedupeKey: "mysql-day-one",
       userId: 22,
@@ -187,6 +196,8 @@ test("MySQL reports registration cohorts from account-linked activity through Da
   const report = await getAnalyticsReport(db, cohortDate, cohortDate);
   const memoryEquivalent = buildAnalyticsReport(events, cohortDate, cohortDate);
   assert.deepEqual(report.registrationRetention, memoryEquivalent.registrationRetention);
+  assert.deepEqual(report.explorePages, memoryEquivalent.explorePages);
+  assert.deepEqual(report.explorePagesDaily, memoryEquivalent.explorePagesDaily);
   assert.deepEqual(report.signupToPlay, memoryEquivalent.signupToPlay);
   assert.deepEqual(report.signupToPlayByGame, memoryEquivalent.signupToPlayByGame);
   assert.deepEqual(report.signupToPlayByGameCohort, memoryEquivalent.signupToPlayByGameCohort);

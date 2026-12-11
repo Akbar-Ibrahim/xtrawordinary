@@ -16,6 +16,14 @@ export type LetterDodgeChallengeConfig = {
   survival?: boolean;
 };
 
+export function getLetterDodgeWordScore(forbiddenLetterCount: number): number {
+  if (!Number.isInteger(forbiddenLetterCount) || forbiddenLetterCount < 0) {
+    throw new RangeError("Forbidden letter count must be a non-negative integer");
+  }
+
+  return 100 + forbiddenLetterCount * 25;
+}
+
 export function parseLetterDodgeDifficulty(
   value: unknown,
 ): LetterDodgeDifficulty | undefined {

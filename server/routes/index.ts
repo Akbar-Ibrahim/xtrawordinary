@@ -37,6 +37,7 @@ import { registerShellWordExploreRoutes } from "./shell-word-explore.routes";
 import { registerWordSplitExploreRoutes } from "./word-split-explore.routes";
 import { registerWordFusionExploreRoutes } from "./word-fusion-explore.routes";
 import { registerWordRootsExploreRoutes } from "./word-roots-explore.routes";
+import { registerWordExtensionExploreRoutes } from "./word-extension-explore.routes";
 import { registerLetterSequenceExploreRoutes } from "./letter-sequence-explore.routes";
 
 export function registerAllRoutes(httpServer: Server, app: Express): Server {
@@ -67,6 +68,7 @@ export function registerAllRoutes(httpServer: Server, app: Express): Server {
   registerWordSplitExploreRoutes(app);
   registerWordFusionExploreRoutes(app);
   registerWordRootsExploreRoutes(app);
+  registerWordExtensionExploreRoutes(app);
   registerLetterSequenceExploreRoutes(app);
   registerAuthRoutes(app);
   registerStatsRoutes(app);

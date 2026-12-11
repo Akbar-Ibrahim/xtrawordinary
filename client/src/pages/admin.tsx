@@ -44,7 +44,7 @@ export default function Admin() {
         </h1>
         <Tabs defaultValue="overview" data-testid="admin-tabs">
           <div className="mb-6 max-w-full overflow-x-auto pb-1 scrollbar-none" data-testid="admin-tabs-scroll">
-          <TabsList aria-label="Admin sections" className="h-auto min-w-max flex-nowrap justify-start">
+            <TabsList aria-label="Admin dashboard sections" className="h-auto min-w-max flex-nowrap justify-start">
             <TabsTrigger value="overview" data-testid="tab-overview"><BarChart3 className="h-4 w-4 mr-1" />Overview</TabsTrigger>
             <TabsTrigger value="users" data-testid="tab-users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
             <TabsTrigger value="online" data-testid="tab-online"><Activity className="h-4 w-4 mr-1" />Online</TabsTrigger>

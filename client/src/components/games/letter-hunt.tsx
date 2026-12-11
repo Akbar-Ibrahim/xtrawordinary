@@ -138,7 +138,7 @@ function getNextChallenge(current: Challenge): Challenge | null {
   return (current + 1) as Challenge;
 }
 
-export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, onLeaderboardModeChange, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; onLeaderboardModeChange?: (modeSlug: string) => void; isUntimed?: boolean } = {}) {
+export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, onLeaderboardModeChange, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; onLeaderboardModeChange?: (modeSlug: string) => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const [survivalTime, setSurvivalTime] = useState(SURVIVAL_TIME_PER_WORD);
@@ -448,7 +448,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
 
       setTimeout(() => {
         setFeedback(null);
-        if (!isOpenEndedClassic && newWordsCompleted >= wordsToComplete) {
+        if (initialWordCount !== null && !isOpenEndedClassic && newWordsCompleted >= wordsToComplete) {
           stopTimer();
           playSound("win");
           setCompletionMessage(getCompletionMessage(true));
@@ -690,7 +690,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
           </div>
         </div>
       </div>
-      {!isOpenEndedClassic && (
+      {!isOpenEndedClassic && initialWordCount !== null && (
         <Progress value={(wordsCompleted / wordsToComplete) * 100} className="h-1.5" />
       )}
 

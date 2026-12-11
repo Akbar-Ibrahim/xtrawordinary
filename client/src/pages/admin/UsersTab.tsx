@@ -13,6 +13,16 @@ import { AdminPagination } from "./AdminPagination";
 
 const PAGE_SIZE = 25;
 
+function formatLastSeen(value: string | null | undefined): string {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not recorded";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
 interface AdminUsersResponse {
   users: User[];
   total: number;
@@ -102,6 +112,7 @@ export function UsersTab() {
                   <th className="text-left py-3 px-2">Name</th>
                   <th className="text-left py-3 px-2">Email</th>
                   <th className="text-left py-3 px-2">Joined</th>
+                  <th className="text-left py-3 px-2">Last seen</th>
                   <th className="text-left py-3 px-2">Status</th>
                   <th className="text-right py-3 px-2">Actions</th>
                 </tr>
@@ -120,6 +131,11 @@ export function UsersTab() {
                     </td>
                     <td className="py-3 px-2 text-muted-foreground">{u.email}</td>
                     <td className="py-3 px-2 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString()}</td>
+                    <td className="py-3 px-2 text-muted-foreground">
+                      <time dateTime={u.lastActiveAt ?? undefined}>
+                        {formatLastSeen(u.lastActiveAt)}
+                      </time>
+                    </td>
                     <td className="py-3 px-2">
                       <div className="flex gap-1 flex-wrap">
                         {u.isAdmin && <Badge variant="default" data-testid={`badge-admin-${u.id}`}>Admin</Badge>}

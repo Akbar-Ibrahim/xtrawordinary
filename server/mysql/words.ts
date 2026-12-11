@@ -1,5 +1,6 @@
-import { eq, and, sql, between, inArray, gte, like, notLike, aliasedTable, isNotNull, notExists } from "drizzle-orm";
+import { eq, and, sql, between, inArray, gte, lte, like, notLike, aliasedTable, isNotNull, notExists } from "drizzle-orm";
 import type { AnagramWordSet, ScrambleWord, DefinitionWord, LetterPoolWord, MakerWord, WordRootsPuzzle, WordStackPuzzle, WordSplitPuzzle, WordFusionPuzzle, WordFusionValidationResponse, ProgressiveRevealWord } from "@shared/schema";
+import { LETTER_POOL_MAX_WORD_LENGTH, LETTER_POOL_MIN_WORD_LENGTH } from "@shared/letter-pool";
 import * as schema from "../db-schema";
 import { generateLetterPool } from "../game-data";
 
@@ -35,6 +36,8 @@ export async function getLetterPoolWords(db: any, gameData: any): Promise<Letter
       .where(and(
         isNotNull(schema.words.hint),
         inArray(schema.words.frequencyLevel, HINT_GAME_FREQUENCY_LEVELS),
+        gte(schema.words.wordLength, LETTER_POOL_MIN_WORD_LENGTH),
+        lte(schema.words.wordLength, LETTER_POOL_MAX_WORD_LENGTH),
         notExists(
           db.select({ wordId: schema.wordAnagrams.wordId })
             .from(schema.wordAnagrams)

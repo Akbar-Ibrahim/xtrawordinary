@@ -160,6 +160,89 @@ test("Word Stack can be created as a quiz with its selected shared challenge", a
   });
 });
 
+test("quiz word targets accept values above 50 and reject non-positive or unsafe values", async () => {
+  await withRouteTestServer(async ({ baseUrl, testStorage }) => {
+    const accepted = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "large target",
+      present: true,
+      value: {
+        gameSlug: "letter-hunt",
+        title: "Large Target Quiz",
+        params: { wordCount: 5000 },
+      },
+    });
+    assert.equal(accepted.status, 200);
+    const acceptedQuiz = await accepted.json();
+    assert.equal(acceptedQuiz.params.wordCount, 5000);
+
+    for (const wordCount of [0, -1, 1.5, 9007199254740992]) {
+      const response = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+        label: `invalid target ${wordCount}`,
+        present: true,
+        value: {
+          gameSlug: "letter-hunt",
+          title: `Invalid Target ${wordCount}`,
+          params: { wordCount },
+        },
+      });
+      assert.equal(response.status, 400, String(wordCount));
+      assert.deepEqual(await response.json(), { error: "Word target must be a positive whole number" });
+    }
+
+    const quizzes = await testStorage.getQuizSessionsByCreator(TEST_USER_ID);
+    assert.equal(quizzes.filter(({ title }) => title.startsWith("Invalid Target")).length, 0);
+  });
+});
+
+test("Word Length quizzes cannot target more words than their matching pool", async () => {
+  await withRouteTestServer(async ({ baseUrl, testStorage }) => {
+    const availableCount = await testStorage.countWordLengthWords(3);
+    assert.ok(availableCount >= 10, "the fixture dictionary has enough 3-letter words");
+
+    const tooLargeResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "unreachable word length target",
+      present: true,
+      value: {
+        gameSlug: "word-length",
+        title: "Unreachable Word Length Quiz",
+        params: { length: 3, wordCount: availableCount + 1 },
+      },
+    });
+    assert.equal(tooLargeResponse.status, 400);
+    assert.match((await tooLargeResponse.json()).error, /exceeds the .* matching words available/i);
+
+    const validResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "reachable word length target",
+      present: true,
+      value: {
+        gameSlug: "word-length",
+        title: "Reachable Word Length Quiz",
+        params: { length: 3, wordCount: availableCount },
+      },
+    });
+    assert.equal(validResponse.status, 200);
+    const quiz = await validResponse.json();
+    assert.equal(quiz.params.wordCount, availableCount);
+
+    const legacyQuiz = await testStorage.createQuizSession({
+      creatorId: TEST_USER_ID,
+      gameSlug: "word-length",
+      title: "Legacy unreachable quiz",
+      description: null,
+      shareCode: `QWLREUSE${String(++nextQuizTestCode).padStart(3, "0")}`,
+      params: { length: 3, wordCount: availableCount + 1 },
+      closesAt: null,
+    });
+    const duplicateResponse = await sendRequest(baseUrl, `/api/quiz-sessions/${legacyQuiz.shareCode}/duplicate`, "POST", {
+      label: "duplicate unreachable word length target",
+      present: true,
+      value: { title: "Unreachable copy" },
+    });
+    assert.equal(duplicateResponse.status, 400);
+    assert.match((await duplicateResponse.json()).error, /exceeds the .* matching words available/i);
+  });
+});
+
 test("quiz settings can be reused into a fresh session without carrying over scores", async () => {
   await withRouteTestServer(async ({ baseUrl, testStorage }) => {
     const source = await testStorage.createQuizSession({

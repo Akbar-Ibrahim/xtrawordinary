@@ -320,16 +320,16 @@ export function generateLetterPool(word: string, decoyCount: number = 4): string
 }
 
 export const letterPoolBaseWords = [
-  { word: "ADVENTURE", hint: "An exciting experience or undertaking", category: "Experience" },
-  { word: "BEAUTIFUL", hint: "Pleasing to the senses", category: "Appearance" },
-  { word: "CHALLENGE", hint: "A task that tests abilities", category: "Activity" },
-  { word: "DANGEROUS", hint: "Able to cause harm", category: "Risk" },
-  { word: "EDUCATION", hint: "Process of learning", category: "Learning" },
-  { word: "FANTASTIC", hint: "Extraordinarily good", category: "Quality" },
-  { word: "GENTLEMAN", hint: "A courteous man", category: "Person" },
-  { word: "HAPPINESS", hint: "State of being content", category: "Emotion" },
-  { word: "IMPORTANT", hint: "Of great significance", category: "Value" },
-  { word: "KNOWLEDGE", hint: "Facts and information acquired", category: "Learning" },
+  { word: "AIRPLANE", hint: "A powered aircraft with wings", category: "Transport" },
+  { word: "BASEBALL", hint: "A bat-and-ball team sport", category: "Sport" },
+  { word: "BIRTHDAY", hint: "The anniversary of someone's birth", category: "Celebration" },
+  { word: "BUILDING", hint: "A structure with walls and a roof", category: "Structure" },
+  { word: "DINOSAUR", hint: "An extinct reptile from prehistoric times", category: "Animal" },
+  { word: "ELEPHANT", hint: "A large mammal with a trunk", category: "Animal" },
+  { word: "HOSPITAL", hint: "A place where patients receive medical care", category: "Health" },
+  { word: "MOUNTAIN", hint: "A large natural elevation of land", category: "Geography" },
+  { word: "NOTEBOOK", hint: "A book of blank or lined pages for writing", category: "Object" },
+  { word: "RAINBOW", hint: "A band of colors in the sky after rain", category: "Weather" },
 ];
 
 const _makerDerivatives: Array<{ baseWord: string; derivatives: string[] }> = [
@@ -1344,13 +1344,13 @@ const baseGamesData: Game[] = [
     slug: "letter-dodge",
     name: "Letter Dodge",
     description: "Type valid words that avoid the forbidden letters. The more you ban, the harder it gets!",
-    longDescription: "A lipogram challenge! You're shown a set of forbidden letters and must submit valid English words (4+ letters) that contain none of them. Classic mode gives 90 seconds; Survival mode resets an 8-second clock on every correct word. Six difficulty tiers let you choose how many letters to dodge: from a single banned letter up to five, or flip it to Advanced for a randomised constraint every game. Longer words score more points, and 7+ letter words earn a bonus.",
+    longDescription: "A lipogram challenge! You're shown a set of forbidden letters and must submit valid English words (4+ letters) that contain none of them. Classic mode gives 90 seconds; Survival mode resets an 8-second clock on every correct word. Six difficulty tiers let you choose how many letters to dodge: from a single banned letter up to five, or flip it to Advanced for a randomised constraint every game. Each valid word earns 100 points, with 25 extra points for each forbidden letter in the current challenge.",
     rules: [
       "A set of forbidden letters is displayed prominently. Your words must not contain any of them.",
       "Type any valid English word (4+ letters) that avoids all forbidden letters, then press Enter",
       "Words containing a forbidden letter are rejected immediately, even before server validation",
       "A live warning appears as you type if your current input contains a forbidden letter",
-      "Scoring: word length × 10 pts, plus +20 bonus for words with 7 or more letters",
+      "Scoring: 100 pts per valid word, plus 25 pts for each forbidden letter",
       "Duplicate words are not counted",
       "Classic: you have 90 seconds to submit as many valid words as possible",
       "Survival: each correct word resets an 8-second countdown. If time runs out between words, the run ends.",

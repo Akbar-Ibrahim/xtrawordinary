@@ -4,6 +4,55 @@ import { requireAuth } from "../auth";
 import { QUIZ_MASTER_GAME_SLUGS } from "@shared/schema";
 import { checkLockedBalanceConfigAvailability } from "../games/letter-balance-availability";
 
+const WORD_COUNT_QUIZ_GAMES = new Set([
+  "letter-dodge",
+  "letter-hunt",
+  "letter-position",
+  "letter-frequency",
+  "letter-balance",
+  "word-length",
+]);
+
+async function getWordLengthQuizTargetError(params: unknown): Promise<string | null> {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    return "Choose valid Word Length quiz settings";
+  }
+
+  const config = params as Record<string, unknown>;
+  if (config.survival === true) return null;
+
+  const length = Number(config.length);
+  if (!Number.isInteger(length) || length < 3 || length > 12) {
+    return "Choose a valid word length";
+  }
+
+  const startsWith = typeof config.startsWith === "string" ? config.startsWith.toUpperCase() : undefined;
+  const endsWith = typeof config.endsWith === "string" ? config.endsWith.toUpperCase() : undefined;
+  const contains = typeof config.contains === "string" ? config.contains.toUpperCase() : undefined;
+  if (
+    (startsWith !== undefined && !/^[A-Z]$/.test(startsWith))
+    || (endsWith !== undefined && !/^[A-Z]$/.test(endsWith))
+    || (contains !== undefined && !/^[A-Z]$/.test(contains))
+  ) {
+    return "Word filters must be single letters";
+  }
+
+  const availableCount = await storage.countWordLengthWords(length, startsWith, endsWith, contains);
+  if (availableCount < 10) {
+    return `Only ${availableCount} matching words are available; at least 10 are required`;
+  }
+
+  const target = config.wordCount === undefined ? 100 : config.wordCount;
+  if (!Number.isSafeInteger(target) || (target as number) < 1) {
+    return "Word target must be a positive whole number";
+  }
+  if ((target as number) > availableCount) {
+    return `The target of ${target} words exceeds the ${availableCount} matching words available`;
+  }
+
+  return null;
+}
+
 function generateShareCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -32,6 +81,17 @@ export function registerQuizRoutes(app: Express): void {
       if (!QUIZ_MASTER_GAME_SLUGS.has(gameSlug)) return res.status(400).json({ error: "Game does not support Quiz Master" });
 
       let finalParams = params ?? {};
+      if (
+        WORD_COUNT_QUIZ_GAMES.has(gameSlug)
+        && finalParams?.wordCount !== undefined
+        && (!Number.isSafeInteger(finalParams.wordCount) || finalParams.wordCount < 1)
+      ) {
+        return res.status(400).json({ error: "Word target must be a positive whole number" });
+      }
+      if (gameSlug === "word-length") {
+        const targetError = await getWordLengthQuizTargetError(finalParams);
+        if (targetError) return res.status(400).json({ error: targetError });
+      }
       if (gameSlug === "letter-balance" && finalParams?.category === "locked_balance") {
         const dictionary = await storage.getWordDictionary();
         if (checkLockedBalanceConfigAvailability(dictionary, finalParams) !== "available") {
@@ -74,6 +134,10 @@ export function registerQuizRoutes(app: Express): void {
       if (!source) return res.status(404).json({ error: "Quiz session not found" });
       if (source.creatorId !== req.user.id) {
         return res.status(403).json({ error: "Only the creator can reuse this quiz's settings" });
+      }
+      if (source.gameSlug === "word-length") {
+        const targetError = await getWordLengthQuizTargetError(source.params);
+        if (targetError) return res.status(400).json({ error: targetError });
       }
 
       const title = typeof req.body.title === "string" ? req.body.title.trim().slice(0, 200) : "";

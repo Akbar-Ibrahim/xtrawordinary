@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Activity, Loader2, RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,8 +107,19 @@ export function OnlineUsersTab() {
                 {users.map((user) => (
                   <tr key={user.id} className="border-b last:border-0" data-testid={`online-user-${user.id}`}>
                     <td className="px-2 py-3">
-                      <div className="font-medium">{user.name}</div>
-                      <div className="text-xs text-muted-foreground">@{user.username}</div>
+                      <Link
+                        href={`/u/${user.username}`}
+                        className="inline-flex max-w-full flex-col rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        aria-label={`View ${user.name}, @${user.username}, profile`}
+                        data-testid={`online-user-profile-${user.id}`}
+                      >
+                        <span className="font-medium text-foreground hover:text-primary hover:underline">
+                          {user.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground hover:underline">
+                          @{user.username}
+                        </span>
+                      </Link>
                     </td>
                     <td className="px-2 py-3 text-muted-foreground">{user.email}</td>
                     <td className="px-2 py-3 text-right tabular-nums text-muted-foreground">

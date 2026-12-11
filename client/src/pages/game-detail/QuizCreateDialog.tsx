@@ -305,7 +305,7 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
                   lpCountData.count < LP_QUIZ_MIN_WORDS
                 )) ||
                 (slug === "word-length" && (!wlQuizLength || wlQuizCountFetching || !wlQuizCountData || !wlQuizCountData.ok)) ||
-                (slug === "word-length" && !quizParams.survival && wlQuizCountData?.ok && (quizParams.wordCount ?? 20) > wlQuizCountData.count) ||
+                (slug === "word-length" && !quizParams.survival && wlQuizCountData?.ok === true && (quizParams.wordCount ?? 100) > wlQuizCountData.count) ||
                 (["letter-hunt", "letter-position", "letter-frequency"].includes(slug) && !quizParams.survival && quizParams.wordCount !== undefined && quizParams.wordCount < 1) ||
                 (slug === "letter-balance" && quizParams.category === undefined && quizParams.vowels === undefined && quizParams.consonants === undefined) ||
                 (slug === "letter-balance" && quizParams.category === "locked_balance" && (!quizParams.level || !quizParams.consonantCount)) ||
