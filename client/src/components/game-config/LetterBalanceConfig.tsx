@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { GameConfigProps } from "./types";
 import { useLockedBalanceAvailability } from "@/hooks/use-locked-balance-availability";
 import { parseQuizWordCountInput } from "./quiz-word-count";
+import { TimeLimitControl } from "./TimeLimitControl";
 
 const STRUCTURAL_CATS = [
   { id: "consonant_count", name: "Consonant Count", levelType: "count", levels: [2,3,4,5,6,7,"advanced"] as (number | "advanced")[] },
@@ -16,7 +17,7 @@ const STRUCTURAL_CATS = [
   { id: "locked_balance", name: "Locked Balance", levelType: "length", levels: [] as number[] },
 ];
 
-export function LetterBalanceConfig({ params, setParams, dialogType, open }: GameConfigProps) {
+export function LetterBalanceConfig({ params, setParams, dialogType, open, onTimeLimitValidityChange }: GameConfigProps) {
   const [lbMode, setLbMode] = useState<"count" | "structural">("count");
   const lockedBalanceAvailability = useLockedBalanceAvailability(open);
   const isStructural = lbMode === "structural";
@@ -296,20 +297,13 @@ export function LetterBalanceConfig({ params, setParams, dialogType, open }: Gam
               }}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium">Time limit</label>
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {[60, 90, 120, 180, 300].map(t => (
-                <Button key={t} type="button" size="sm"
-                  variant={(params.timeLimit ?? 120) === t ? "default" : "outline"}
-                  onClick={() => setParams(p => ({ ...p, timeLimit: t }))}
-                  data-testid={`button-${pfx}-lb-time-${t}`}
-                >
-                  {t < 60 ? `${t}s` : `${t / 60}min`}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <TimeLimitControl
+            valueSeconds={params.timeLimit}
+            defaultValueSeconds={120}
+            onChange={(timeLimit) => setParams(p => ({ ...p, timeLimit }))}
+            onValidityChange={onTimeLimitValidityChange}
+            testId={`button-${pfx}-lb-time`}
+          />
         </>
       )}
     </div>

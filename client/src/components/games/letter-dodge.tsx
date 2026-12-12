@@ -29,6 +29,7 @@ import {
   getLetterDodgeLeaderboardSlug,
   type LetterDodgeDifficulty,
 } from "@shared/letter-dodge";
+import { checkWordLengthConstraint, type WordLengthConstraintDraft } from "@shared/word-length-constraint";
 
 const DODGE_EXAMPLES_THRESHOLD = 3;
 const DODGE_LETTER_POOL = ["E", "T", "A", "O", "I", "N", "S", "R", "H", "L", "D", "C", "U", "M", "F", "P", "G", "W", "Y", "B"];
@@ -105,6 +106,8 @@ export function LetterDodgeGame({
   initialWordCount,
   initialTimeLimit,
   initialForbiddenLetters,
+  wordLengthConstraint,
+  quizCode,
   isUntimed,
 }: {
   groupSeed?: number;
@@ -118,6 +121,8 @@ export function LetterDodgeGame({
   initialWordCount?: number | null;
   initialTimeLimit?: number;
   initialForbiddenLetters?: string[];
+  wordLengthConstraint?: WordLengthConstraintDraft;
+  quizCode?: string;
   isUntimed?: boolean;
 } = {}) {
   const { playSound } = useSound();
@@ -151,7 +156,14 @@ export function LetterDodgeGame({
 
   const validateMutation = useMutation({
     mutationFn: async (word: string) => {
-      const response = await apiRequest("POST", "/api/games/validate-word", { word });
+      const response = await apiRequest("POST", "/api/games/validate-word", {
+        word,
+        ...(quizCode && wordLengthConstraint
+          ? { quizCode }
+          : wordLengthConstraint
+            ? { gameSlug: "letter-dodge", wordLengthConstraint }
+            : {}),
+      });
       return response.json() as Promise<WordValidationResponse>;
     },
   });
@@ -288,6 +300,15 @@ export function LetterDodgeGame({
       return;
     }
 
+    const lengthCheck = checkWordLengthConstraint(upper, wordLengthConstraint, MIN_WORD_LENGTH);
+    if (!lengthCheck.valid) {
+      playSound("wrong");
+      setFeedback({ type: "wrong", message: lengthCheck.message ?? "Word length does not match this game." });
+      setTimeout(() => setFeedback(null), 1500);
+      inputRef.current?.focus();
+      return;
+    }
+
     if (usedWords.has(upper)) {
       playSound("wrong");
       setFeedback({ type: "invalid", message: "Already used that word!" });
@@ -386,13 +407,19 @@ export function LetterDodgeGame({
             <Ban className="h-12 w-12 mx-auto text-destructive" />
             <h3 className="text-xl font-bold">Choose Your Challenge</h3>
             <p className="text-muted-foreground text-sm">
-              {isSurvival
+              {isUntimed
+                ? "No timer pressure — play at your own pace!"
+                : isSurvival
                 ? `${SURVIVAL_TIME}s per word — timer resets on each correct answer!`
                 : "Type valid words that avoid the forbidden letters — 90 seconds on the clock!"}
             </p>
 
             {/* Classic / Survival toggle — hidden in seeded/locked/quiz/challenge sessions */}
-            {!locked && groupSeed === undefined && (
+            {isUntimed ? (
+              <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs self-center mt-2" data-testid="badge-untimed-menu">
+                ∞ Untimed Mode — no timer pressure!
+              </Badge>
+            ) : !locked && groupSeed === undefined && (
               <div className="flex items-center justify-center gap-2 pt-2">
                 <Button
                   variant={!isSurvival ? "default" : "outline"}

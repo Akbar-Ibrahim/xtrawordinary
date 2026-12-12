@@ -62,7 +62,7 @@ function toNum(v: unknown): number | undefined {
   return isNaN(n) ? undefined : n;
 }
 
-function renderQuizGame(slug: string, seed: number, params?: Record<string, any>): React.ReactNode {
+function renderQuizGame(slug: string, seed: number, params?: Record<string, any>, quizCode?: string): React.ReactNode {
   const survival = params?.survival === true;
   switch (slug) {
     case "word-length": {
@@ -86,7 +86,7 @@ function renderQuizGame(slug: string, seed: number, params?: Record<string, any>
       const mode: 1 | 2 = params?.mode !== undefined ? (toNum(params.mode) as 1 | 2 ?? 1) : (initialLetter && initialPosition ? 1 : ((seed % 2) + 1) as 1 | 2);
       const lpWc = !survival ? toNum(params?.wordCount) : undefined;
       const lpTl = !survival ? toNum(params?.timeLimit) : undefined;
-      return <LetterPositionGame initialChallenge={mode} groupSeed={seed} locked quizMode initialLetter={initialLetter} initialPosition={initialPosition} initialSurvival={survival} initialWordCount={lpWc} initialTimeLimit={lpTl} />;
+      return <LetterPositionGame initialChallenge={mode} groupSeed={seed} locked quizMode initialLetter={initialLetter} initialPosition={initialPosition} initialSurvival={survival} initialWordCount={lpWc} initialTimeLimit={lpTl} wordLengthConstraint={params?.wordLengthConstraint} quizCode={quizCode} />;
     }
     case "letter-hunt": {
       const options: Array<1 | 2 | 3 | 4 | 5> = [1, 2, 3, 4, 5];
@@ -96,7 +96,7 @@ function renderQuizGame(slug: string, seed: number, params?: Record<string, any>
       const initialLetters = Array.isArray(params?.letters) ? params.letters as string[] : undefined;
       const lhWc = !survival ? toNum(params?.wordCount) : undefined;
       const lhTl = !survival ? toNum(params?.timeLimit) : undefined;
-      return <LetterHuntGame initialChallenge={challenge} initialLetters={initialLetters} initialLetter={initialLetters ? undefined : params?.letter} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lhWc} initialTimeLimit={lhTl} />;
+      return <LetterHuntGame initialChallenge={challenge} initialLetters={initialLetters} initialLetter={initialLetters ? undefined : params?.letter} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lhWc} initialTimeLimit={lhTl} wordLengthConstraint={params?.wordLengthConstraint} quizCode={quizCode} />;
     }
     case "letter-balance": {
       const lbWc = !survival ? toNum(params?.wordCount) : undefined;
@@ -123,12 +123,12 @@ function renderQuizGame(slug: string, seed: number, params?: Record<string, any>
       if (rawChallenge === "multi") {
         const lfMultiLetters = Array.isArray(params?.letters) ? params.letters as string[] : undefined;
         const lfMultiCounts = Array.isArray(params?.letterCounts) ? params.letterCounts as number[] : undefined;
-        return <LetterFrequencyGame initialChallenge="multi" initialLetters={lfMultiLetters} initialLetterCounts={lfMultiCounts} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lfWc} initialTimeLimit={lfTl} />;
+        return <LetterFrequencyGame initialChallenge="multi" initialLetters={lfMultiLetters} initialLetterCounts={lfMultiCounts} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lfWc} initialTimeLimit={lfTl} wordLengthConstraint={params?.wordLengthConstraint} quizCode={quizCode} />;
       }
       const challengeNum = toNum(rawChallenge);
       const rankNum = challengeNum && challengeNum >= 1 && challengeNum <= 4 ? Math.round(challengeNum) : null;
       const rank = (rankNum ?? options[seed % options.length]) as 1 | 2 | 3 | 4;
-      return <LetterFrequencyGame initialChallenge={rank} initialLetter={params?.letter} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lfWc} initialTimeLimit={lfTl} />;
+      return <LetterFrequencyGame initialChallenge={rank} initialLetter={params?.letter} groupSeed={seed} locked quizMode initialSurvival={survival} initialWordCount={lfWc} initialTimeLimit={lfTl} wordLengthConstraint={params?.wordLengthConstraint} quizCode={quizCode} />;
     }
     case "definition-match": {
       const customWords = Array.isArray(params?.words) && params.words.length > 0
@@ -150,7 +150,7 @@ function renderQuizGame(slug: string, seed: number, params?: Record<string, any>
       const initialForbiddenLetters = Array.isArray(params?.letters) ? params.letters as string[] : undefined;
       const dodgeWc = !survival ? toNum(params?.wordCount) : undefined;
       const dodgeTl = !survival ? toNum(params?.timeLimit) : undefined;
-      return <LetterDodgeGame groupSeed={seed} locked quizMode initialDifficulty={initialDifficulty} initialForbiddenLetters={initialForbiddenLetters} initialSurvival={survival} initialWordCount={dodgeWc} initialTimeLimit={dodgeTl} />;
+      return <LetterDodgeGame groupSeed={seed} locked quizMode initialDifficulty={initialDifficulty} initialForbiddenLetters={initialForbiddenLetters} initialSurvival={survival} initialWordCount={dodgeWc} initialTimeLimit={dodgeTl} wordLengthConstraint={params?.wordLengthConstraint} quizCode={quizCode} />;
     }
     case "word-roots": {
       const wrGroupSeed = params?.wrSeed !== undefined ? Number(params.wrSeed) : seed;
@@ -308,7 +308,7 @@ export default function QuizPlay() {
   }
 
   const seed = session.id * 31 + 7;
-  const gameNode = renderQuizGame(session.gameSlug, seed, (session.params as Record<string, any>) ?? undefined);
+  const gameNode = renderQuizGame(session.gameSlug, seed, (session.params as Record<string, any>) ?? undefined, code);
   const scores = scoresData?.scores ?? [];
   const alreadySubmitted = submitted || !!scoresData?.myScore;
 

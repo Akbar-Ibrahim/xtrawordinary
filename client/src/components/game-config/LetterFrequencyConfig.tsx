@@ -4,8 +4,9 @@ import { Input } from "@/components/ui/input";
 import { getLettersForCount, LETTER_FREQUENCY_CHALLENGE_COUNTS } from "@/components/games/letter-frequency";
 import type { GameConfigProps } from "./types";
 import { parseQuizWordCountInput } from "./quiz-word-count";
+import { TimeLimitControl } from "./TimeLimitControl";
 
-export function LetterFrequencyConfig({ params, setParams, dialogType }: GameConfigProps) {
+export function LetterFrequencyConfig({ params, setParams, dialogType, onTimeLimitValidityChange }: GameConfigProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -150,20 +151,13 @@ export function LetterFrequencyConfig({ params, setParams, dialogType }: GameCon
               }}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium">Time limit</label>
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {[60, 90, 120, 180, 300].map(t => (
-                <Button key={t} type="button" size="sm"
-                  variant={(params.timeLimit ?? 120) === t ? "default" : "outline"}
-                  onClick={() => setParams(p => ({ ...p, timeLimit: t }))}
-                  data-testid={`button-${dialogType}-freq-time-${t}`}
-                >
-                  {t < 60 ? `${t}s` : `${t / 60}min`}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <TimeLimitControl
+            valueSeconds={params.timeLimit}
+            defaultValueSeconds={120}
+            onChange={(timeLimit) => setParams(p => ({ ...p, timeLimit }))}
+            onValidityChange={onTimeLimitValidityChange}
+            testId={`button-${dialogType}-freq-time`}
+          />
         </>
       )}
     </div>

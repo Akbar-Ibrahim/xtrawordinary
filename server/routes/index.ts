@@ -39,6 +39,7 @@ import { registerWordFusionExploreRoutes } from "./word-fusion-explore.routes";
 import { registerWordRootsExploreRoutes } from "./word-roots-explore.routes";
 import { registerWordExtensionExploreRoutes } from "./word-extension-explore.routes";
 import { registerLetterSequenceExploreRoutes } from "./letter-sequence-explore.routes";
+import { registerMobileRoutes } from "../mobile";
 
 export function registerAllRoutes(httpServer: Server, app: Express): Server {
   app.get("/api/health", (_req, res) => {
@@ -70,6 +71,7 @@ export function registerAllRoutes(httpServer: Server, app: Express): Server {
   registerWordRootsExploreRoutes(app);
   registerWordExtensionExploreRoutes(app);
   registerLetterSequenceExploreRoutes(app);
+  registerMobileRoutes(app);
   registerAuthRoutes(app);
   registerStatsRoutes(app);
   registerLeaderboardRoutes(app);

@@ -2,7 +2,13 @@ import type { Express } from "express";
 import { storage } from "../storage";
 import { requireAuth } from "../auth";
 import { QUIZ_MASTER_GAME_SLUGS } from "@shared/schema";
+import {
+  getWordLengthConstraintError,
+  getWordLengthConstraintMinimumLength,
+  isWordLengthConstraintGameSlug,
+} from "@shared/word-length-constraint";
 import { checkLockedBalanceConfigAvailability } from "../games/letter-balance-availability";
+import { isValidTimeLimitSeconds } from "@shared/time-limit";
 
 const WORD_COUNT_QUIZ_GAMES = new Set([
   "letter-dodge",
@@ -12,6 +18,17 @@ const WORD_COUNT_QUIZ_GAMES = new Set([
   "letter-balance",
   "word-length",
 ]);
+
+const QUIZ_TIME_LIMIT_FIELDS: Readonly<Record<string, "timeLimit" | "timeLimitSeconds">> = {
+  "letter-dodge": "timeLimit",
+  "letter-hunt": "timeLimit",
+  "letter-position": "timeLimit",
+  "letter-frequency": "timeLimit",
+  "letter-balance": "timeLimit",
+  "word-length": "timeLimit",
+  "no-repeats": "timeLimit",
+  "definition-match": "timeLimitSeconds",
+};
 
 async function getWordLengthQuizTargetError(params: unknown): Promise<string | null> {
   if (!params || typeof params !== "object" || Array.isArray(params)) {
@@ -81,6 +98,21 @@ export function registerQuizRoutes(app: Express): void {
       if (!QUIZ_MASTER_GAME_SLUGS.has(gameSlug)) return res.status(400).json({ error: "Game does not support Quiz Master" });
 
       let finalParams = params ?? {};
+      const timeLimitField = QUIZ_TIME_LIMIT_FIELDS[gameSlug];
+      if (
+        timeLimitField
+        && finalParams?.[timeLimitField] !== undefined
+        && !isValidTimeLimitSeconds(finalParams[timeLimitField])
+      ) {
+        return res.status(400).json({ error: "Time limit must be a positive whole number of seconds" });
+      }
+      if (isWordLengthConstraintGameSlug(gameSlug)) {
+        const constraintError = getWordLengthConstraintError(
+          finalParams?.wordLengthConstraint,
+          getWordLengthConstraintMinimumLength(gameSlug, finalParams?.position),
+        );
+        if (constraintError) return res.status(400).json({ error: constraintError });
+      }
       if (
         WORD_COUNT_QUIZ_GAMES.has(gameSlug)
         && finalParams?.wordCount !== undefined
@@ -138,6 +170,21 @@ export function registerQuizRoutes(app: Express): void {
       if (source.gameSlug === "word-length") {
         const targetError = await getWordLengthQuizTargetError(source.params);
         if (targetError) return res.status(400).json({ error: targetError });
+      }
+      if (source.gameSlug === "letter-position") {
+        const sourceParams = source.params as Record<string, unknown> | undefined;
+        const position = Number(sourceParams?.position);
+        if (!Number.isSafeInteger(position) || position < 1 || position > 8) {
+          return res.status(400).json({ error: "Letter Position quiz settings are invalid" });
+        }
+      }
+      if (isWordLengthConstraintGameSlug(source.gameSlug)) {
+        const sourceParams = source.params as Record<string, unknown> | undefined;
+        const constraintError = getWordLengthConstraintError(
+          sourceParams?.wordLengthConstraint,
+          getWordLengthConstraintMinimumLength(source.gameSlug, sourceParams?.position),
+        );
+        if (constraintError) return res.status(400).json({ error: constraintError });
       }
 
       const title = typeof req.body.title === "string" ? req.body.title.trim().slice(0, 200) : "";

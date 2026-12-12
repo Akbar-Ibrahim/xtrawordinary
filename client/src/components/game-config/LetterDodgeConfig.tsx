@@ -3,9 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { GameConfigProps } from "./types";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
+import { WordLengthConstraintControl } from "./WordLengthConstraintControl";
 import { parseQuizWordCountInput } from "./quiz-word-count";
+import { TimeLimitControl } from "./TimeLimitControl";
 
-export function LetterDodgeConfig({ params, setParams, dialogType }: GameConfigProps) {
+export function LetterDodgeConfig({ params, setParams, dialogType, onTimeLimitValidityChange }: GameConfigProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -67,6 +69,12 @@ export function LetterDodgeConfig({ params, setParams, dialogType }: GameConfigP
           <p className="text-xs text-muted-foreground mt-1">Each slot can be "Any" or a letter all players must avoid.</p>
         </div>
       )}
+      <WordLengthConstraintControl
+        params={params}
+        setParams={setParams}
+        dialogType={dialogType}
+        gameSlug="letter-dodge"
+      />
       {typeof params.difficulty === "number" && params.letters?.some((l: string) => l && l !== "any") && (
         <WordExamplesPanel
           game="letter-dodge"
@@ -94,20 +102,13 @@ export function LetterDodgeConfig({ params, setParams, dialogType }: GameConfigP
               }}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium">Time limit</label>
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {[60, 90, 120, 180, 300].map(t => (
-                <Button key={t} type="button" size="sm"
-                  variant={(params.timeLimit ?? 90) === t ? "default" : "outline"}
-                  onClick={() => setParams(p => ({ ...p, timeLimit: t }))}
-                  data-testid={`button-${dialogType}-dodge-time-${t}`}
-                >
-                  {t < 60 ? `${t}s` : `${t / 60}min`}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <TimeLimitControl
+            valueSeconds={params.timeLimit}
+            defaultValueSeconds={90}
+            onChange={(timeLimit) => setParams(p => ({ ...p, timeLimit }))}
+            onValidityChange={onTimeLimitValidityChange}
+            testId={`button-${dialogType}-dodge-time`}
+          />
         </>
       )}
     </div>

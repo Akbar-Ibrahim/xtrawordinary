@@ -5,6 +5,12 @@ import { requireAuth } from "../auth";
 import { seededShuffle } from "../games/seeded-rng";
 import { getLockedBalanceAvailability } from "../games/letter-balance-availability";
 import { wordDictionary, wordDictSet } from "../game-data";
+import {
+  checkWordLengthConstraint,
+  getWordLengthConstraintError,
+  getWordLengthConstraintMinimumLength,
+  isWordLengthConstraintGameSlug,
+} from "@shared/word-length-constraint";
 
 // ── Ladder Rush hint helpers ──────────────────────────────────────────────────
 
@@ -586,6 +592,52 @@ export function registerGamesRoutes(app: Express): void {
       if (!word || typeof word !== "string") {
         return res.status(400).json({ valid: false, message: "Word is required" });
       }
+
+      let constraint: unknown;
+      let gameSlug: unknown = req.body.gameSlug;
+      let position: unknown = req.body.position;
+      if (req.body.quizCode !== undefined) {
+        if (typeof req.body.quizCode !== "string" || !req.body.quizCode.trim()) {
+          return res.status(400).json({ valid: false, message: "Quiz code is invalid" });
+        }
+        const quiz = await storage.getQuizSessionByCode(req.body.quizCode.trim().toUpperCase());
+        if (!quiz) return res.status(404).json({ valid: false, message: "Quiz session not found" });
+        if (!isWordLengthConstraintGameSlug(quiz.gameSlug)) {
+          return res.status(400).json({ valid: false, message: "This quiz does not use word-length constraints" });
+        }
+        gameSlug = quiz.gameSlug;
+        const quizParams = quiz.params as Record<string, unknown> | undefined;
+        constraint = quizParams?.wordLengthConstraint;
+        position = quizParams?.position;
+      } else {
+        constraint = req.body.wordLengthConstraint;
+      }
+
+      if (constraint !== undefined && constraint !== null) {
+        if (typeof gameSlug !== "string" || !isWordLengthConstraintGameSlug(gameSlug)) {
+          return res.status(400).json({ valid: false, message: "Choose a valid game for this word-length constraint" });
+        }
+        if (
+          gameSlug === "letter-position"
+          && (!Number.isSafeInteger(position) || Number(position) < 1 || Number(position) > 8)
+        ) {
+          return res.status(400).json({ valid: false, message: "Letter Position settings are invalid" });
+        }
+        const minimumAllowedLength = getWordLengthConstraintMinimumLength(gameSlug, position);
+        const constraintError = getWordLengthConstraintError(constraint, minimumAllowedLength);
+        if (constraintError) return res.status(400).json({ valid: false, message: constraintError });
+        if (gameSlug === "letter-position" && word.trim().length < Number(position)) {
+          return res.json({
+            valid: false,
+            message: `Word must have at least ${Number(position)} letters to reach position ${Number(position)}`,
+          });
+        }
+        const lengthCheck = checkWordLengthConstraint(word, constraint, minimumAllowedLength);
+        if (!lengthCheck.valid) {
+          return res.json({ valid: false, message: lengthCheck.message ?? "Word length does not match the selected constraint" });
+        }
+      }
+
       const valid = await storage.validateWord(word);
       res.json({ valid, message: valid ? "Valid word!" : "Not in dictionary" });
     } catch (error) {

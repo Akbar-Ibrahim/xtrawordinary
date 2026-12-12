@@ -3,10 +3,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import type { GameConfigProps } from "./types";
 import { parseQuizWordCountInput } from "./quiz-word-count";
+import { TimeLimitControl } from "./TimeLimitControl";
 
 const WL_MIN_WORDS = 10;
 
-export function WordLengthConfig({ params, setParams, dialogType, open }: GameConfigProps) {
+export function WordLengthConfig({ params, setParams, dialogType, open, onTimeLimitValidityChange }: GameConfigProps) {
   const wlLength = params.length as number | undefined;
   const wlStartsWith = params.startsWith as string | undefined;
   const wlEndsWith = params.endsWith as string | undefined;
@@ -135,23 +136,14 @@ export function WordLengthConfig({ params, setParams, dialogType, open }: GameCo
               )}
             </div>
           </div>
-          <div>
-            <label className="text-xs font-medium">Time limit (Classic)</label>
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {[60, 90, 120, 180, 300].map(t => (
-                <Button
-                  key={t}
-                  type="button"
-                  size="sm"
-                  variant={(params.timeLimit ?? 120) === t ? "default" : "outline"}
-                  onClick={() => setParams(p => ({ ...p, timeLimit: t }))}
-                  data-testid={`button-${dialogType}-wl-time-${t}`}
-                >
-                  {t < 60 ? `${t}s` : `${t / 60}min`}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <TimeLimitControl
+            valueSeconds={params.timeLimit}
+            defaultValueSeconds={120}
+            onChange={(timeLimit) => setParams(p => ({ ...p, timeLimit }))}
+            onValidityChange={onTimeLimitValidityChange}
+            label="Time limit (Classic)"
+            testId={`button-${dialogType}-wl-time`}
+          />
         </>
       )}
     </div>

@@ -161,7 +161,7 @@ const WIN_MESSAGES: string[] = [
   "Shiver me timbers! Ye plundered every last word like a true buccaneer! ARRR!",
   "Avast, ye brilliant scallywag! That be the finest word-smithery on all seven seas!",
   "Blow me down! Ye sailed through that like the wind was at yer back! Well done, matey!",
-  "Yo ho ho! The captain raises a tankard in yer honor! A finer crew member I never did see!",
+  "Yo ho ho! The captain says you ate, left no crumbs, and claimed the whole leaderboard. Iconic!",
   "By Davy Jones' locker, ye've got the sharpest mind this side of the Caribbean!",
   "Hoist the colors! A victory this grand deserves a full broadside salute! FIRE!",
   "Aye aye, ye magnificent sea dog! Ye've earned yer weight in doubloons today!",
@@ -211,7 +211,7 @@ const WIN_MESSAGES: string[] = [
   "Comrade, that was beautiful work. Like poetry, but with more... efficiency. The Bratva approves.",
   "In Mother Russia, words don't play you - YOU play words. And you played them WELL.",
   "Da. Very clean. Very professional. You remind me of the old days. The GOOD old days.",
-  "My friend, you handled that like a true Vor. The brotherhood raises a glass of vodka to you.",
+  "Bestie, you handled that like a true Vor. The Bratva is shook. No cap.",
   "Excellent. No loose ends, no mistakes. This is why we keep you around, tovarisch.",
   "The pakhan himself would nod at this performance. And he does NOT nod easily.",
   "You moved through those words like winter through Siberia. Cold. Unstoppable. Beautiful.",
@@ -223,7 +223,7 @@ const WIN_MESSAGES: string[] = [
   "You lassoed that W and it's giving... main character on the frontier? Obsessed.",
   "Howdy bestie! You just ratio'd the entire Wild West and I am HERE for it!",
   "That was bussin' on the range, pardner! You understood the rootin' tootin' assignment!",
-  "POV: you're a cowpoke who's actually cracked at word games. The saloon is SHOOK.",
+  "POV: you're a cowpoke who's actually cracked at word games. The whole frontier is shook, no cap.",
   "No because WHY did you just end that game's whole career?? Yeehaw energy is IMMACULATE.",
   "You really just rode into the sunset with the biggest W of the century, bestie. Iconic behavior.",
 
@@ -253,7 +253,7 @@ const WIN_MESSAGES: string[] = [
   "Crikey! You went at that harder than a roo in a boxing ring! Top shelf, ya beauty!",
   "No wuckas, mate! You nailed it like a tradie on a Monday! Bloody brilliant, that was!",
   "Stone the crows! That was unreal! You're a deadset champion, mate! Chuckin' a sickie to celebrate!",
-  "You absolute legend! That was grouse! Reckon you deserve a cold one after that effort!",
+  "Mate, you absolutely ate that! Outback legend behavior, no cap!",
   "Oath, mate! You just had a red-hot crack and absolutely cleaned up! Stoked for ya!",
   "Too easy, mate! You breezed through that like a Bondi wave! Couldn't be more chuffed!",
 
@@ -266,9 +266,9 @@ const WIN_MESSAGES: string[] = [
   "This is your sign that you're smarter than you give yourself credit for.",
 
   // Frat bro
-  "DUUUDE! Bro, that was absolutely LEGENDARY! You crushed it like a keg on a Saturday night!",
+  "DUUUDE! Bro, that was absolutely LEGENDARY! You ate that round and left no crumbs!",
   "Bro. BRO. You just went full beast mode on that! Dude, I'm literally so hyped right now!",
-  "No way, dude! You actually nailed every single one?! Bro, that's insane! Shotgun a word in your honor!",
+  "No way, dude! You actually nailed every single one?! Bro, that's insane! Main-character word-game energy!",
   "Dude, you're like the valedictorian of word games, bro! Except way cooler! Way, way cooler!",
   "BRO! That was filthy! Like, disgusting how good that was, dude! Absolute house performance!",
   "Dude, I've seen a lot of clutch plays, but bro, THAT was the clutchest clutch that ever clutched!",
@@ -486,7 +486,7 @@ const LOSS_MESSAGES: string[] = [
   // British slang
   "Mate, that was absolutely rubbish. Proper pants, that was. Gutted for ya.",
   "Blimey, you've made a right dog's dinner of that! Shocking, absolutely shocking.",
-  "That was well dodgy, innit? You've proper bottled it there, haven't ya.",
+  "That was well dodgy, innit? You fumbled the whole thing. Not the vibe, mate.",
   "Crikey, what a shambles! You've come a cropper on that one, mate. Mental.",
   "Not being funny, but that was naff. Properly naff. You've done a mare there.",
   "That was a right cock-up, wasn't it? You've gone and made a mug of yourself!",
@@ -539,7 +539,7 @@ const LOSS_MESSAGES: string[] = [
   "That was a real dust-up, and YOU were the dust. Git along now and practice up, cowpoke.",
   "Dadgummit! You shot blanks the whole dang round! Even the horses are laughin' at ya!",
   "Hoo boy. That was uglier than a mud fence in a rainstorm. Best mosey on back to the ranch.",
-  "You rode in like a hero and rode out like a tenderfoot. The saloon's buyin' you a consolation drink.",
+  "You rode in like a hero and rode out like a side quest. The whole town is shook, pardner.",
   "Ain't no sugar-coatin' it, amigo. That was a train wreck on the prairie. Choo choo, partner.",
   "The wanted poster says 'WANTED: Better Vocabulary.' Reward: not embarrassin' yourself next time.",
 
@@ -558,7 +558,7 @@ const LOSS_MESSAGES: string[] = [
   "In Mother Russia, we have a saying: 'The bear does not forgive.' Neither does your score.",
   "Nyet, nyet, nyet. This is not what we agreed upon. The organization expected better, tovarisch.",
   "My friend, I must be honest. If this were the old country, we would be having a VERY different conversation.",
-  "The vodka tonight will not be for celebration. It will be for forgetting. Forgetting THIS.",
+  "The Bratva saw that and said 'yikes.' Bestie, we need a full reset after that.",
   "You performed like a man who has never seen snow. In Russia, that is the worst insult.",
   "The pakhan sends his... disappointment. That is worse than his anger, my friend. Much worse.",
   "Da, I saw everything. I wish I hadn't. Some things cannot be unseen, tovarisch.",
@@ -571,7 +571,7 @@ const LOSS_MESSAGES: string[] = [
   "That was SO not rootin' tootin', partner. The tumbleweeds are rolling away from YOUR score. Oof.",
   "No because WHY did you just let that game wrangle YOU?? Reverse cowboy energy. Tragic.",
   "Howdy bestie but also... goodbye? Because your vocabulary just left town and it's not coming back.",
-  "The saloon is quiet. Too quiet. Because everyone is speechless at how bad that was, pardner.",
+  "The frontier is quiet. Too quiet. Everyone's processing that flop. The vibes are not immaculate, pardner.",
 
   // Gen Z mob boss
   "Fam, you just fumbled the whole operation and it's giving... snitch energy? We need to talk.",
@@ -598,10 +598,10 @@ const LOSS_MESSAGES: string[] = [
   "Fair suck of the sav, that was woeful! Even a galah could've done better, mate!",
   "Strewth! That was about as useful as an ashtray on a motorbike! Pull ya socks up!",
   "Stone the crows, that was rubbish! You played like a stunned mullet out there, mate!",
-  "Mate, that was cactus from the get-go! You were flatter than a lizard drinking! Shocking!",
+  "Mate, that was cactus from the get-go! The vibes were flatter than a pancake in the outback. No cap.",
   "No wuckas... actually, MANY wuckas! That was dodgier than a two-dollar watch, mate!",
   "Blimey, you really dropped your bundle there! That performance was as rough as guts!",
-  "Yeah nah, mate. That was cooked. Absolutely cooked. Time for a cold one and a rethink.",
+  "Yeah nah, mate. That was cooked. Absolutely cooked. Run it back when the vibes recover.",
 
   // Wholesome encouragement (for losses)
   "Hey, every expert was once a beginner. You're just building your origin story.",
@@ -613,8 +613,8 @@ const LOSS_MESSAGES: string[] = [
 
   // Frat bro (losses)
   "Bro... dude... bro. That was rough, dude. Like, Monday-morning-exam rough. Yikes, bro.",
-  "Dude, not gonna lie, bro, that was painful to watch. Like watching someone fail a keg stand. Tragic.",
-  "Bro, what happened?! Dude, you came in so confident! It's like you blacked out mid-game, bro!",
+  "Dude, not gonna lie, bro, that was painful to watch. The secondhand cringe is off the charts.",
+  "Bro, what happened?! You came in so confident and then fully lost the plot mid-round. Not the vibe!",
   "Duuude. That was NOT the vibe, bro. That was the opposite of vibes. That was anti-vibes.",
   "Bro, I say this with love, dude - that was absolutely terrible. Like, pledge-level terrible.",
   "Dude, even the freshmen are cringing right now, bro. That's how bad that was. FRESHMEN, bro!",

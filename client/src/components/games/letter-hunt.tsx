@@ -27,6 +27,7 @@ import { FreshAnswerOptIn, FreshAnswerToggle } from "./custom-fresh-answers-cont
 import { getLetterHuntLeaderboardSlug, type LetterHuntChallenge } from "@shared/letter-hunt";
 import { SurvivalSuggestion, SURVIVAL_SUGGESTION_WORD_THRESHOLD } from "./survival-suggestion";
 import { PersonalBestPair } from "./personal-best-pair";
+import { checkWordLengthConstraint, type WordLengthConstraintDraft } from "@shared/word-length-constraint";
 
 const SURVIVAL_TIME_PER_WORD = 8;
 const HUNT_EXAMPLES_THRESHOLD = 5;
@@ -138,7 +139,7 @@ function getNextChallenge(current: Challenge): Challenge | null {
   return (current + 1) as Challenge;
 }
 
-export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, onLeaderboardModeChange, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; onLeaderboardModeChange?: (modeSlug: string) => void; isUntimed?: boolean } = {}) {
+export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, wordLengthConstraint, quizCode, onGameEnd, onPlayAgain, onLeaderboardModeChange, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; wordLengthConstraint?: WordLengthConstraintDraft; quizCode?: string; onGameEnd?: () => void; onPlayAgain?: () => void; onLeaderboardModeChange?: (modeSlug: string) => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const [survivalTime, setSurvivalTime] = useState(SURVIVAL_TIME_PER_WORD);
@@ -179,7 +180,14 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
   );
   const validateMutation = useMutation({
     mutationFn: async (word: string) => {
-      const response = await apiRequest("POST", "/api/games/validate-word", { word });
+      const response = await apiRequest("POST", "/api/games/validate-word", {
+        word,
+        ...(quizCode && wordLengthConstraint
+          ? { quizCode }
+          : wordLengthConstraint
+            ? { gameSlug: "letter-hunt", wordLengthConstraint }
+            : {}),
+      });
       return response.json() as Promise<WordValidationResponse>;
     },
   });
@@ -377,6 +385,16 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
       setTimeout(() => {
         setFeedback(null);
       }, 1500);
+      inputRef.current?.focus();
+      return;
+    }
+
+    const lengthCheck = checkWordLengthConstraint(upperWord, wordLengthConstraint);
+    if (!lengthCheck.valid) {
+      playSound("wrong");
+      setStreak(0);
+      setFeedback({ type: "wrong", message: lengthCheck.message ?? "Word length does not match this game." });
+      setTimeout(() => setFeedback(null), 1500);
       inputRef.current?.focus();
       return;
     }

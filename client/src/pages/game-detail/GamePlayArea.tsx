@@ -306,6 +306,7 @@ export function GamePlayArea({
           initialSurvival={customPlayFrozenParams.survival === true}
           initialWordCount={!customPlayFrozenParams.survival ? customPlayFrozenParams.wordCount : undefined}
           initialTimeLimit={!customPlayFrozenParams.survival ? customPlayFrozenParams.timeLimit : undefined}
+          wordLengthConstraint={customPlayFrozenParams.wordLengthConstraint}
           onGameEnd={onCustomPlayEnd}
           onPlayAgain={onCustomPlayAgain}
           locked
@@ -325,6 +326,7 @@ export function GamePlayArea({
           initialSurvival={customPlayFrozenParams.survival === true}
           initialWordCount={!customPlayFrozenParams.survival ? customPlayFrozenParams.wordCount : undefined}
           initialTimeLimit={!customPlayFrozenParams.survival ? customPlayFrozenParams.timeLimit : undefined}
+          wordLengthConstraint={customPlayFrozenParams.wordLengthConstraint}
           onGameEnd={onCustomPlayEnd}
           onPlayAgain={onCustomPlayAgain}
           locked
@@ -350,6 +352,7 @@ export function GamePlayArea({
           initialSurvival={customPlayFrozenParams.survival === true}
           initialWordCount={!customPlayFrozenParams.survival ? customPlayFrozenParams.wordCount : undefined}
           initialTimeLimit={!customPlayFrozenParams.survival ? customPlayFrozenParams.timeLimit : undefined}
+          wordLengthConstraint={customPlayFrozenParams.wordLengthConstraint}
           onGameEnd={onCustomPlayEnd}
           onPlayAgain={onCustomPlayAgain}
           locked
@@ -406,6 +409,7 @@ export function GamePlayArea({
           initialSurvival={customPlayFrozenParams.survival === true}
           initialWordCount={!customPlayFrozenParams.survival ? customPlayFrozenParams.wordCount : undefined}
           initialTimeLimit={!customPlayFrozenParams.survival ? customPlayFrozenParams.timeLimit : undefined}
+          wordLengthConstraint={customPlayFrozenParams.wordLengthConstraint}
           onGameEnd={onCustomPlayEnd}
           onPlayAgain={onCustomPlayAgain}
           locked

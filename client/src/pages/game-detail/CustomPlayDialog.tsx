@@ -7,8 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Play, Sparkles } from "lucide-react";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
 import { getLettersForCount, LETTER_FREQUENCY_CHALLENGE_COUNTS } from "@/components/games/letter-frequency";
-import { NoRepeatsConfig } from "@/components/game-config";
+import { NoRepeatsConfig, TimeLimitControl } from "@/components/game-config";
 import { CustomPlayWordCountField } from "./CustomPlayWordCountField";
+import { WordLengthConstraintControl } from "@/components/game-config/WordLengthConstraintControl";
+import {
+  getWordLengthConstraintMinimumLength,
+  isWordLengthConstraintDraftReady,
+  isWordLengthConstraintGameSlug,
+} from "@shared/word-length-constraint";
 import type { Game } from "@shared/schema";
 
 const LP_QUIZ_MIN_WORDS = 10;
@@ -34,6 +40,7 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
   const [customPlayParams, setCustomPlayParams] = useState<Record<string, any>>({});
   const [lbCustomMode, setLbCustomMode] = useState<"count" | "structural">("count");
   const [wordCountValid, setWordCountValid] = useState(true);
+  const [timeLimitValid, setTimeLimitValid] = useState(true);
 
   const customLpLetter = (customPlayParams.letter as string | undefined)?.toUpperCase() || undefined;
   const customLpPosition = customPlayParams.position ? Number(customPlayParams.position) : undefined;
@@ -75,6 +82,7 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
       setCustomPlayParams({});
       setLbCustomMode("count");
       setWordCountValid(true);
+      setTimeLimitValid(true);
     }
   };
 
@@ -141,20 +149,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                     onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
                     onValidityChange={setWordCountValid}
                   />
-                  <div>
-                    <label className="text-sm font-medium">Time limit</label>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {[60, 90, 120, 180, 300].map(t => (
-                        <Button key={t} type="button" size="sm"
-                          variant={(customPlayParams.timeLimit ?? 120) === t ? "default" : "outline"}
-                          onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                          data-testid={`button-custom-lp-time-${t}`}
-                        >
-                          {t < 60 ? `${t}s` : `${t / 60}min`}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <TimeLimitControl
+                    valueSeconds={customPlayParams.timeLimit}
+                    defaultValueSeconds={120}
+                    onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                    onValidityChange={setTimeLimitValid}
+                    testId="button-custom-lp-time"
+                  />
                 </>
               )}
             </div>
@@ -222,23 +223,25 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                     onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
                     onValidityChange={setWordCountValid}
                   />
-                  <div>
-                    <label className="text-sm font-medium">Time limit</label>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {[60, 90, 120, 180, 300].map(t => (
-                        <Button key={t} type="button" size="sm"
-                          variant={(customPlayParams.timeLimit ?? 120) === t ? "default" : "outline"}
-                          onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                          data-testid={`button-custom-hunt-time-${t}`}
-                        >
-                          {t < 60 ? `${t}s` : `${t / 60}min`}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <TimeLimitControl
+                    valueSeconds={customPlayParams.timeLimit}
+                    defaultValueSeconds={120}
+                    onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                    onValidityChange={setTimeLimitValid}
+                    testId="button-custom-hunt-time"
+                  />
                 </>
               )}
             </div>
+          )}
+          {isWordLengthConstraintGameSlug(slug) && (
+            <WordLengthConstraintControl
+              params={customPlayParams}
+              setParams={setCustomPlayParams}
+              dialogType="custom"
+              gameSlug={slug}
+              minimumAllowedLength={getWordLengthConstraintMinimumLength(slug, customPlayParams.position)}
+            />
           )}
 
           {slug === "letter-hunt" && (
@@ -319,20 +322,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                     onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
                     onValidityChange={setWordCountValid}
                   />
-                  <div>
-                    <label className="text-sm font-medium">Time limit</label>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {[60, 90, 120, 180, 300].map(t => (
-                        <Button key={t} type="button" size="sm"
-                          variant={(customPlayParams.timeLimit ?? 90) === t ? "default" : "outline"}
-                          onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                          data-testid={`button-custom-dodge-time-${t}`}
-                        >
-                          {t < 60 ? `${t}s` : `${t / 60}min`}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <TimeLimitControl
+                    valueSeconds={customPlayParams.timeLimit}
+                    defaultValueSeconds={90}
+                    onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                    onValidityChange={setTimeLimitValid}
+                    testId="button-custom-dodge-time"
+                  />
                 </>
               )}
             </div>
@@ -485,20 +481,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                     onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
                     onValidityChange={setWordCountValid}
                   />
-                  <div>
-                    <label className="text-sm font-medium">Time limit</label>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {[60, 90, 120, 180, 300].map(t => (
-                        <Button key={t} type="button" size="sm"
-                          variant={(customPlayParams.timeLimit ?? 120) === t ? "default" : "outline"}
-                          onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                          data-testid={`button-custom-freq-time-${t}`}
-                        >
-                          {t < 60 ? `${t}s` : `${t / 60}min`}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <TimeLimitControl
+                    valueSeconds={customPlayParams.timeLimit}
+                    defaultValueSeconds={120}
+                    onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                    onValidityChange={setTimeLimitValid}
+                    testId="button-custom-freq-time"
+                  />
                 </>
               )}
             </>
@@ -696,20 +685,13 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                       onValueChange={(wordCount) => setCustomPlayParams(p => ({ ...p, wordCount }))}
                       onValidityChange={setWordCountValid}
                     />
-                    <div>
-                      <label className="text-sm font-medium">Time limit</label>
-                      <div className="flex gap-1 mt-1 flex-wrap">
-                        {[60, 90, 120, 180, 300].map(t => (
-                          <Button key={t} type="button" size="sm"
-                            variant={(customPlayParams.timeLimit ?? 120) === t ? "default" : "outline"}
-                            onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                            data-testid={`button-custom-lb-time-${t}`}
-                          >
-                            {t < 60 ? `${t}s` : `${t / 60}min`}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                    <TimeLimitControl
+                      valueSeconds={customPlayParams.timeLimit}
+                      defaultValueSeconds={120}
+                      onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                      onValidityChange={setTimeLimitValid}
+                      testId="button-custom-lb-time"
+                    />
                   </>
                 )}
               </div>
@@ -797,27 +779,26 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                       This target exceeds the {wlCustomCountData.count} matching words currently available.
                     </p>
                   )}
-                  <div>
-                    <label className="text-sm font-medium">Time limit</label>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {[60, 90, 120, 180, 300].map(t => (
-                        <Button key={t} type="button" size="sm"
-                          variant={(customPlayParams.timeLimit ?? 120) === t ? "default" : "outline"}
-                          onClick={() => setCustomPlayParams(p => ({ ...p, timeLimit: t }))}
-                          data-testid={`button-custom-wl-time-${t}`}
-                        >
-                          {t < 60 ? `${t}s` : `${t / 60}min`}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <TimeLimitControl
+                    valueSeconds={customPlayParams.timeLimit}
+                    defaultValueSeconds={120}
+                    onChange={(timeLimit) => setCustomPlayParams(p => ({ ...p, timeLimit }))}
+                    onValidityChange={setTimeLimitValid}
+                    testId="button-custom-wl-time"
+                  />
                 </>
               )}
             </div>
           )}
 
           {slug === "no-repeats" && (
-            <NoRepeatsConfig params={customPlayParams} setParams={setCustomPlayParams} dialogType="custom" open={open} />
+          <NoRepeatsConfig
+            params={customPlayParams}
+            setParams={setCustomPlayParams}
+            dialogType="custom"
+            open={open}
+            onTimeLimitValidityChange={setTimeLimitValid}
+          />
           )}
 
           {(
@@ -839,6 +820,7 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
                   variant={customPlayParams.survival ? "default" : "outline"}
                   onClick={() => {
                     setWordCountValid(true);
+                    setTimeLimitValid(true);
                     setCustomPlayParams(({ wordCount: _wc, timeLimit: _tl, ...rest }) => ({ ...rest, survival: true }));
                   }}
                   data-testid="button-custom-mode-survival"
@@ -859,6 +841,12 @@ export function CustomPlayDialog({ open, onOpenChange, slug, game, onPlay }: Pro
             }}
             disabled={
               !wordCountValid ||
+              !timeLimitValid ||
+              (isWordLengthConstraintGameSlug(slug) &&
+                !isWordLengthConstraintDraftReady(
+                  customPlayParams.wordLengthConstraint,
+                  getWordLengthConstraintMinimumLength(slug, customPlayParams.position),
+                )) ||
               (slug === "letter-balance" && customPlayParams.vowels === undefined && customPlayParams.consonants === undefined && !customPlayParams.category) ||
               (slug === "letter-balance" && customPlayParams.category === "locked_balance" && (!customPlayParams.level || !customPlayParams.consonantCount)) ||
               (slug === "word-length" && (!wlCustomLength || wlCustomCountFetching || !wlCustomCountData || !wlCustomCountData.ok)) ||

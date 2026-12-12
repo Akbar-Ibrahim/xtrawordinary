@@ -30,6 +30,8 @@ import {
   getLetterPositionLeaderboardSlug,
   type LetterPositionChallenge,
 } from "@shared/letter-position";
+import type { WordLengthConstraintDraft } from "@shared/word-length-constraint";
+import { checkWordLengthConstraint } from "@shared/word-length-constraint";
 
 const SURVIVAL_TIME_PER_WORD = 8;
 const SURVIVAL_TIME_OPTIONS = [
@@ -91,7 +93,7 @@ function validateConstraint(word: string, constraint: PositionConstraint): { val
   return { valid: true, message: "" };
 }
 
-export function LetterPositionGame({ initialChallenge, groupSeed, locked, initialLetter, initialPosition, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; groupSeed?: number; locked?: boolean; initialLetter?: string; initialPosition?: number; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
+export function LetterPositionGame({ initialChallenge, groupSeed, locked, initialLetter, initialPosition, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, wordLengthConstraint, quizCode, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; groupSeed?: number; locked?: boolean; initialLetter?: string; initialPosition?: number; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; wordLengthConstraint?: WordLengthConstraintDraft; quizCode?: string; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const [survivalTime, setSurvivalTime] = useState(SURVIVAL_TIME_PER_WORD);
@@ -116,7 +118,14 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
   );
   const validateMutation = useMutation({
     mutationFn: async (word: string) => {
-      const response = await apiRequest("POST", "/api/games/validate-word", { word });
+      const response = await apiRequest("POST", "/api/games/validate-word", {
+        word,
+        ...(quizCode && wordLengthConstraint
+          ? { quizCode }
+          : wordLengthConstraint
+            ? { gameSlug: "letter-position", position: initialPosition, wordLengthConstraint }
+            : {}),
+      });
       return response.json() as Promise<WordValidationResponse>;
     },
   });
@@ -267,6 +276,20 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
 
     const upperWord = userInput.toUpperCase();
 
+    const lengthCheck = checkWordLengthConstraint(
+      upperWord,
+      wordLengthConstraint,
+      initialPosition ?? 1,
+    );
+    if (!lengthCheck.valid) {
+      playSound("wrong");
+      setStreak(0);
+      setFeedback({ type: "wrong", message: lengthCheck.message ?? "Word length does not match this game." });
+      setTimeout(() => setFeedback(null), 1500);
+      inputRef.current?.focus();
+      return;
+    }
+
     if (freshAnswers.isBlocked(upperWord)) {
       playSound("wrong");
       setStreak(0);
@@ -367,7 +390,11 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
             <p className="text-muted-foreground text-sm">
               Find words with the right letter at the right position!
             </p>
-            {!groupSeed && (
+            {isUntimed ? (
+              <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs self-center mt-2" data-testid="badge-untimed-menu">
+                ∞ Untimed Mode — no timer pressure!
+              </Badge>
+            ) : !groupSeed && (
               <div className="flex items-center justify-center gap-2 pt-2">
                 <Button
                   variant={!isSurvival ? "default" : "outline"}
@@ -391,7 +418,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
                 </Button>
               </div>
             )}
-            {isSurvival && (
+            {isSurvival && !isUntimed && (
               <>
                 <div className="flex items-center justify-center gap-2 pt-1">
                   {SURVIVAL_TIME_OPTIONS.map(opt => (

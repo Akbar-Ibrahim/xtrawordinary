@@ -859,7 +859,13 @@ export function LadderRushGame({ groupSeed, dailyChallengeSeed, locked, doubleSw
         <p className="text-muted-foreground text-sm">
           {doubleSwap ? "Chain words by changing two letters at a time." : "Chain words by changing one letter at a time."}
         </p>
-        {!groupSeed && (
+        {isUntimed ? (
+          <div className="flex justify-center pt-1">
+            <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs" data-testid="badge-untimed-menu">
+              ∞ Untimed Mode — no timer pressure!
+            </Badge>
+          </div>
+        ) : !groupSeed && (
           <div className="flex items-center justify-center gap-2 pt-1">
             <Button
               variant={!isSurvival ? "default" : "outline"}
@@ -883,7 +889,7 @@ export function LadderRushGame({ groupSeed, dailyChallengeSeed, locked, doubleSw
             </Button>
           </div>
         )}
-        {isSurvival ? (
+        {isSurvival && !isUntimed ? (
           <>
             <div className="flex items-center justify-center gap-2 pt-1">
               {SURVIVAL_TIME_OPTIONS.map(opt => (

@@ -31,6 +31,8 @@ import {
   LETTER_FREQUENCY_VARIANTS,
   type LetterFrequencyChallenge,
 } from "@shared/letter-frequency";
+import type { WordLengthConstraintDraft } from "@shared/word-length-constraint";
+import { checkWordLengthConstraint } from "@shared/word-length-constraint";
 
 const SURVIVAL_TIME_PER_WORD = 8;
 const SURVIVAL_TIME_OPTIONS = [
@@ -184,7 +186,7 @@ function getNextChallenge(current: Challenge): Challenge | null {
   return null;
 }
 
-export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLetters, initialLetterCounts, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; initialLetterCounts?: number[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
+export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLetters, initialLetterCounts, groupSeed, locked, quizMode, customPlay, initialSurvival, initialWordCount, initialTimeLimit, wordLengthConstraint, quizCode, onGameEnd, onPlayAgain, isUntimed }: { initialChallenge?: Challenge; initialLetter?: string; initialLetters?: string[]; initialLetterCounts?: number[]; groupSeed?: number; locked?: boolean; quizMode?: boolean; customPlay?: boolean; initialSurvival?: boolean; initialWordCount?: number | null; initialTimeLimit?: number; wordLengthConstraint?: WordLengthConstraintDraft; quizCode?: string; onGameEnd?: () => void; onPlayAgain?: () => void; isUntimed?: boolean } = {}) {
   const { playSound } = useSound();
   const [isSurvival, setIsSurvival] = useState(initialSurvival ?? false);
   const [survivalTime, setSurvivalTime] = useState(SURVIVAL_TIME_PER_WORD);
@@ -208,7 +210,14 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
   );
   const validateMutation = useMutation({
     mutationFn: async (word: string) => {
-      const response = await apiRequest("POST", "/api/games/validate-word", { word });
+      const response = await apiRequest("POST", "/api/games/validate-word", {
+        word,
+        ...(quizCode && wordLengthConstraint
+          ? { quizCode }
+          : wordLengthConstraint
+            ? { gameSlug: "letter-frequency", wordLengthConstraint }
+            : {}),
+      });
       return response.json() as Promise<WordValidationResponse>;
     },
   });
@@ -404,6 +413,15 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
       return;
     }
 
+    const lengthCheck = checkWordLengthConstraint(upperWord, wordLengthConstraint);
+    if (!lengthCheck.valid) {
+      playSound("wrong");
+      setStreak(0);
+      setFeedback({ type: "wrong", message: lengthCheck.message ?? "Word length does not match this game." });
+      setTimeout(() => setFeedback(null), 1500);
+      return;
+    }
+
     const constraintCheck = challenge === "multi" && multiConstraint
       ? validateMultiLetterConstraint(upperWord, multiConstraint)
       : constraint
@@ -508,7 +526,11 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                   <p className="text-muted-foreground">
                     Select a challenge to start playing
                   </p>
-                  {!groupSeed && (
+                  {isUntimed ? (
+                    <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs self-center mt-2" data-testid="badge-untimed-menu">
+                      ∞ Untimed Mode — no timer pressure!
+                    </Badge>
+                  ) : !groupSeed && (
                     <div className="flex items-center justify-center gap-2 pt-2">
                       <Button
                         variant={!isSurvival ? "default" : "outline"}
@@ -532,7 +554,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                       </Button>
                     </div>
                   )}
-                  {isSurvival && (
+                  {isSurvival && !isUntimed && (
                     <>
                       <div className="flex items-center justify-center gap-2 pt-1">
                         {SURVIVAL_TIME_OPTIONS.map(opt => (

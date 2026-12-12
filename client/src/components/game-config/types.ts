@@ -5,4 +5,6 @@ export interface GameConfigProps {
   dialogType: "quiz" | "season" | "custom";
   /** Whether the host dialog is currently open. Async validation queries are gated on this. */
   open: boolean;
+  /** Reports whether any custom time entry in this config is valid. */
+  onTimeLimitValidityChange?: (isValid: boolean) => void;
 }

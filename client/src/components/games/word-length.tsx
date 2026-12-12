@@ -390,7 +390,11 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
         <Card>
           <CardContent className="p-6">
             <h3 className="text-xl font-bold text-center mb-4">Choose Your Challenge</h3>
-            {!groupSeed && (
+            {isUntimed ? (
+              <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs self-center mt-2" data-testid="badge-untimed-menu">
+                ∞ Untimed Mode — no timer pressure!
+              </Badge>
+            ) : !groupSeed && (
               <div className="flex items-center justify-center gap-2 mb-6">
                 <Button
                   variant={!isSurvival ? "default" : "outline"}
@@ -414,7 +418,7 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
                 </Button>
               </div>
             )}
-            {isSurvival && (
+            {isSurvival && !isUntimed && (
               <>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   {SURVIVAL_TIME_OPTIONS.map(opt => (

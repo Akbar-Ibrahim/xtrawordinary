@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLinkCopy } from "@/hooks/use-link-copy";
 import { ManualCopyDialog } from "@/components/manual-copy-dialog";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -39,7 +39,13 @@ import {
   LetterBalanceConfig,
   NoRepeatsConfig,
   SurvivalModeToggle,
+  WordLengthConstraintControl,
 } from "@/components/game-config";
+import {
+  getWordLengthConstraintMinimumLength,
+  isWordLengthConstraintDraftReady,
+  isWordLengthConstraintGameSlug,
+} from "@shared/word-length-constraint";
 
 const LP_QUIZ_MIN_WORDS = 10;
 const WL_MIN_WORDS = 10;
@@ -59,6 +65,7 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
   const [quizDescription, setQuizDescription] = useState("");
   const [quizClosesAt, setQuizClosesAt] = useState("");
   const [quizParams, setQuizParams] = useState<Record<string, any>>({});
+  const [timeLimitValid, setTimeLimitValid] = useState(true);
   const [createdQuiz, setCreatedQuiz] = useState<QuizSession | null>(null);
   const linkCopy = useLinkCopy("quiz");
   const [showReview, setShowReview] = useState(false);
@@ -69,6 +76,10 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
   const selectedLockedPairAvailable = lockedBalancePair
     ? lockedBalanceAvailability.data?.availability[`${lockedBalancePair.length}:${lockedBalancePair.consonantCount}`]
     : undefined;
+
+  useEffect(() => {
+    if (quizParams.survival) setTimeLimitValid(true);
+  }, [quizParams.survival]);
 
   const lpLetter = quizParams.letter as string | undefined;
   const lpPosition = quizParams.position as number | undefined;
@@ -142,6 +153,7 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
     if (!isOpen) {
       setCreatedQuiz(null);
       setQuizParams({});
+      setTimeLimitValid(true);
       setQuizClosesAt("");
       setQuizTitle("");
       setQuizDescription("");
@@ -226,7 +238,7 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
               <LetterPoolConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
             )}
             {slug === "letter-dodge" && (
-              <LetterDodgeConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <LetterDodgeConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "letter-dodge" && (
               <WordExamplesPanel
@@ -236,13 +248,13 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
               />
             )}
             {slug === "letter-position" && (
-              <LetterPositionConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <LetterPositionConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "word-length" && (
-              <WordLengthConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <WordLengthConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "letter-hunt" && (
-              <LetterHuntConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <LetterHuntConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "letter-hunt" && (
               <WordExamplesPanel
@@ -252,10 +264,19 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
               />
             )}
             {slug === "letter-frequency" && (
-              <LetterFrequencyConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <LetterFrequencyConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
+            )}
+            {isWordLengthConstraintGameSlug(slug) && (
+              <WordLengthConstraintControl
+                params={quizParams}
+                setParams={setQuizParams}
+                dialogType="quiz"
+                gameSlug={slug}
+                minimumAllowedLength={getWordLengthConstraintMinimumLength(slug, quizParams.position)}
+              />
             )}
             {slug === "letter-balance" && (
-              <LetterBalanceConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <LetterBalanceConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "letter-balance" && quizParams.category === "locked_balance" && (
               lockedBalanceAvailability.isError ? (
@@ -281,13 +302,13 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
               <WordStackConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
             )}
             {slug === "definition-match" && (
-              <DefinitionMatchConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <DefinitionMatchConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {slug === "word-roots" && (
               <WordRootsConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
             )}
             {slug === "no-repeats" && (
-              <NoRepeatsConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} />
+              <NoRepeatsConfig params={quizParams} setParams={setQuizParams} dialogType="quiz" open={open} onTimeLimitValidityChange={setTimeLimitValid} />
             )}
             {(slug === "word-length" || slug === "letter-hunt" || slug === "letter-position" || slug === "letter-frequency" || slug === "letter-dodge" || slug === "letter-balance") && (
               <SurvivalModeToggle params={quizParams} setParams={setQuizParams} dialogType="quiz" />
@@ -297,7 +318,13 @@ export function QuizCreateDialog({ open, onOpenChange, slug, game, isPremium, na
               onClick={() => setShowReview(true)}
               disabled={
                 !quizTitle.trim() ||
+                !timeLimitValid ||
                 (slug !== "definition-match" && createQuizMutation.isPending) ||
+                (isWordLengthConstraintGameSlug(slug) &&
+                  !isWordLengthConstraintDraftReady(
+                    quizParams.wordLengthConstraint,
+                    getWordLengthConstraintMinimumLength(slug, quizParams.position),
+                  )) ||
                 (slug === "letter-position" && (
                   !lpLetter || !lpPosition ||
                   lpCountFetching ||

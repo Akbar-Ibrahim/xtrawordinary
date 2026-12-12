@@ -160,6 +160,160 @@ test("Word Stack can be created as a quiz with its selected shared challenge", a
   });
 });
 
+test("quiz time limits accept long custom durations and reject invalid seconds", async () => {
+  await withRouteTestServer(async ({ baseUrl, testStorage }) => {
+    for (const [gameSlug, params] of [
+      ["letter-hunt", { timeLimit: 6000 }],
+      ["definition-match", { timeLimitSeconds: 36000 }],
+    ] as const) {
+      const response = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+        label: `Long ${gameSlug} quiz`,
+        present: true,
+        value: {
+          gameSlug,
+          title: `Long ${gameSlug} quiz`,
+          params,
+        },
+      });
+      assert.equal(response.status, 200, gameSlug);
+      const quiz = await response.json();
+      assert.deepEqual(quiz.params, params, gameSlug);
+      assert.deepEqual(
+        (await testStorage.getQuizSessionByCode(quiz.shareCode))?.params,
+        params,
+        gameSlug,
+      );
+    }
+
+    for (const timeLimit of [0, -60, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      const response = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+        label: "Invalid timed quiz",
+        present: true,
+        value: {
+          gameSlug: "letter-hunt",
+          title: "Invalid timed quiz",
+          params: { timeLimit },
+        },
+      });
+      assert.equal(response.status, 400, String(timeLimit));
+      assert.deepEqual(await response.json(), {
+        error: "Time limit must be a positive whole number of seconds",
+      });
+    }
+  });
+});
+
+test("Letter Hunt and Letter Dodge quiz constraints are validated and saved with quiz settings", async () => {
+  await withRouteTestServer(async ({ baseUrl, testStorage }) => {
+    const letterHuntResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "Letter Hunt with length rule",
+      present: true,
+      value: {
+        gameSlug: "letter-hunt",
+        title: "Letter Hunt Length",
+        params: { wordLengthConstraint: { mode: "range", minLength: 4, maxLength: 8 } },
+      },
+    });
+    assert.equal(letterHuntResponse.status, 200);
+    const letterHuntQuiz = await letterHuntResponse.json();
+    assert.deepEqual(letterHuntQuiz.params.wordLengthConstraint, {
+      mode: "range",
+      minLength: 4,
+      maxLength: 8,
+    });
+    assert.deepEqual(
+      (await testStorage.getQuizSessionByCode(letterHuntQuiz.shareCode))?.params,
+      letterHuntQuiz.params,
+    );
+
+    const letterDodgeResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "Letter Dodge with length rule",
+      present: true,
+      value: {
+        gameSlug: "letter-dodge",
+        title: "Letter Dodge Length",
+        params: { wordLengthConstraint: { mode: "minimum", minLength: 4 } },
+      },
+    });
+    assert.equal(letterDodgeResponse.status, 200);
+
+    for (const [gameSlug, constraint] of [
+      ["letter-hunt", { mode: "range", minLength: 5, maxLength: 5 }],
+      ["letter-dodge", { mode: "exact", length: 3 }],
+      ["letter-hunt", { mode: "exact", length: 0 }],
+    ] as const) {
+      const invalidResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+        label: `invalid ${gameSlug} length constraint`,
+        present: true,
+        value: {
+          gameSlug,
+          title: `Invalid ${gameSlug} Length`,
+          params: { wordLengthConstraint: constraint },
+        },
+      });
+      assert.equal(invalidResponse.status, 400);
+    }
+  });
+});
+
+test("Letter Frequency and Letter Position quiz constraints are saved and respect Letter Position's minimum position", async () => {
+  await withRouteTestServer(async ({ baseUrl, testStorage }) => {
+    const frequencyResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "Letter Frequency length constraint",
+      present: true,
+      value: {
+        gameSlug: "letter-frequency",
+        title: "Frequency Length",
+        params: { challenge: 1, wordLengthConstraint: { mode: "exact", length: 6 } },
+      },
+    });
+    assert.equal(frequencyResponse.status, 200);
+    const frequencyQuiz = await frequencyResponse.json();
+    assert.deepEqual(frequencyQuiz.params.wordLengthConstraint, { mode: "exact", length: 6 });
+
+    const invalidPositionResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "Letter Position rule below position",
+      present: true,
+      value: {
+        gameSlug: "letter-position",
+        title: "Impossible Position Length",
+        params: {
+          letter: "E",
+          position: 5,
+          wordLengthConstraint: { mode: "maximum", maxLength: 4 },
+        },
+      },
+    });
+    assert.equal(invalidPositionResponse.status, 400);
+    assert.match((await invalidPositionResponse.json()).error, /at least 5/i);
+
+    const letter = "E";
+    const position = 5;
+    const matchingCount = await testStorage.countLetterPositionWords(letter, position);
+    assert.ok(matchingCount >= 10, "seed data should contain enough Letter Position words for a quiz");
+    const validPositionResponse = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {
+      label: "Letter Position valid length",
+      present: true,
+      value: {
+        gameSlug: "letter-position",
+        title: "Position Five Length",
+        params: {
+          letter,
+          position,
+          wordLengthConstraint: { mode: "range", minLength: 5, maxLength: 8 },
+        },
+      },
+    });
+    assert.equal(validPositionResponse.status, 200);
+    const positionQuiz = await validPositionResponse.json();
+    assert.deepEqual(positionQuiz.params.wordLengthConstraint, {
+      mode: "range",
+      minLength: 5,
+      maxLength: 8,
+    });
+  });
+});
+
 test("quiz word targets accept values above 50 and reject non-positive or unsafe values", async () => {
   await withRouteTestServer(async ({ baseUrl, testStorage }) => {
     const accepted = await sendRequest(baseUrl, "/api/quiz-sessions", "POST", {

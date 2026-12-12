@@ -2,6 +2,7 @@ import { ArrowLeft, GraduationCap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getVariantSummary } from "@/lib/variant-summary";
 import { getWordStackQuizLengthLabel, normalizeWordStackQuizLength } from "@/lib/word-stack-quiz";
+import { getWordLengthConstraintLabel } from "@shared/word-length-constraint";
 
 interface DefinitionReviewEntry {
   word: string;
@@ -58,6 +59,10 @@ function hasPinnedChallenge(slug: string, params: Record<string, any>): boolean 
 }
 
 function getSettingsSummary(slug: string, params: Record<string, any>): string {
+  const wordLengthLabel = (slug === "letter-hunt" || slug === "letter-dodge" || slug === "letter-frequency" || slug === "letter-position")
+    ? getWordLengthConstraintLabel(params.wordLengthConstraint)
+    : undefined;
+
   if (slug === "word-stack") {
     const length = getWordStackQuizLengthLabel(normalizeWordStackQuizLength(params.puzzleCount));
     if (params.challenge === "build-up" || params.challenge === "break-down") {
@@ -76,7 +81,9 @@ function getSettingsSummary(slug: string, params: Record<string, any>): string {
 
   if (hasPinnedChallenge(slug, params)) {
     const summary = getVariantSummary(slug, 0, params);
-    if (summary) return summary;
+    if (summary) return [summary, wordLengthLabel ? `Word length: ${wordLengthLabel.toLowerCase()}` : undefined]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   const details = ["A shared challenge will be selected using this game's standard rules."];
@@ -88,6 +95,7 @@ function getSettingsSummary(slug: string, params: Record<string, any>): string {
   if (typeof timeLimit === "number") {
     details.push(timeLimit >= 60 ? `${Math.round(timeLimit / 60)} min per round` : `${timeLimit}s per round`);
   }
+  if (wordLengthLabel) details.push(`Word length: ${wordLengthLabel.toLowerCase()}`);
   if (params.survival === true) details.push("Survival");
   return details.join(" · ");
 }

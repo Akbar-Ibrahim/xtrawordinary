@@ -934,7 +934,13 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
         <Card>
           <CardContent className="p-6">
             <h3 className="text-xl font-bold text-center mb-6">Choose Your Challenge</h3>
-            {!locked && (
+            {isUntimed ? (
+              <div className="flex justify-center mb-2">
+                <Badge variant="outline" className="gap-1 text-blue-600 border-blue-400 text-xs" data-testid="badge-untimed-menu">
+                  ∞ Untimed Mode — no timer pressure!
+                </Badge>
+              </div>
+            ) : !locked && (
               <div className="flex justify-center gap-2 mb-2">
                 <Button variant={!isSurvival ? "default" : "outline"} size="sm" onClick={() => setIsSurvival(false)} className="gap-1.5" data-testid="button-mode-classic">
                   <Timer className="h-3.5 w-3.5" />
@@ -946,7 +952,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
                 </Button>
               </div>
             )}
-            {isSurvival && !locked && (
+            {isSurvival && !locked && !isUntimed && (
               <div className="flex justify-center items-center gap-2 mb-4 flex-wrap">
                 {SURVIVAL_TIME_OPTIONS.map(opt => (
                   <Button key={opt.seconds} variant={survivalTime === opt.seconds ? "default" : "outline"} size="sm" onClick={() => setSurvivalTime(opt.seconds)} data-testid={`button-survival-time-${opt.seconds}`}>

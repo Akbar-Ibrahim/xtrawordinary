@@ -2,6 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import type { GameConfigProps } from "./types";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
+import { TimeLimitControl } from "./TimeLimitControl";
 
 const NR_CHALLENGES = [3, 4, 5, 6, 7, 8, 9] as const;
 type NrChallenge = typeof NR_CHALLENGES[number];
@@ -12,7 +13,7 @@ function reqLetterCount(challenge: NrChallenge): number {
   return 3;
 }
 
-export function NoRepeatsConfig({ params, setParams, dialogType }: GameConfigProps) {
+export function NoRepeatsConfig({ params, setParams, dialogType, onTimeLimitValidityChange }: GameConfigProps) {
   const challenge = params.challenge as NrChallenge | undefined;
   const slotCount  = challenge !== undefined ? reqLetterCount(challenge) : 0;
 
@@ -88,23 +89,13 @@ export function NoRepeatsConfig({ params, setParams, dialogType }: GameConfigPro
       )}
 
       {!params.survival && (
-        <div>
-          <label className="text-sm font-medium">Time limit</label>
-          <div className="flex gap-1 mt-1 flex-wrap">
-            {[60, 90, 120, 180, 300].map(t => (
-              <Button
-                key={t}
-                type="button"
-                size="sm"
-                variant={(params.timeLimit ?? 120) === t ? "default" : "outline"}
-                onClick={() => setParams(p => ({ ...p, timeLimit: t }))}
-                data-testid={`button-${dialogType}-nr-time-${t}`}
-              >
-                {t < 60 ? `${t}s` : `${t / 60}min`}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <TimeLimitControl
+          valueSeconds={params.timeLimit}
+          defaultValueSeconds={120}
+          onChange={(timeLimit) => setParams(p => ({ ...p, timeLimit }))}
+          onValidityChange={onTimeLimitValidityChange}
+          testId={`button-${dialogType}-nr-time`}
+        />
       )}
     </div>
   );
