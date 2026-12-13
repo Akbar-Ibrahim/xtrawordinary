@@ -1,6 +1,8 @@
 import { eq, and, sql, between, inArray, gte, lte, like, notLike, aliasedTable, isNotNull, notExists } from "drizzle-orm";
 import type { AnagramWordSet, ScrambleWord, DefinitionWord, LetterPoolWord, MakerWord, WordRootsPuzzle, WordStackPuzzle, WordSplitPuzzle, WordFusionPuzzle, WordFusionValidationResponse, ProgressiveRevealWord } from "@shared/schema";
 import { LETTER_POOL_MAX_WORD_LENGTH, LETTER_POOL_MIN_WORD_LENGTH } from "@shared/letter-pool";
+import { WORD_STACK_MAX_WORD_LENGTH } from "@shared/word-stack";
+import { isValidWordExtensionCandidate } from "@shared/word-extension";
 import * as schema from "../db-schema";
 import { generateLetterPool } from "../game-data";
 
@@ -236,11 +238,14 @@ export async function getWordStackPuzzles(db: any, gameData: any): Promise<WordS
     const pool = await db.select().from(schema.words).where(and(
       sql`${schema.words.isWordStack} = 1`,
       inArray(schema.words.frequencyLevel, COMMON_FREQUENCY_LEVELS),
+      lte(schema.words.wordLength, WORD_STACK_MAX_WORD_LENGTH),
     )).orderBy(sql`RAND()`).limit(50);
     const puzzles: WordStackPuzzle[] = pool.map((w: any) => ({ targetWord: w.word, startWord: "" }));
     if (puzzles.length > 0) return puzzles;
   } catch {}
-  return gameData.getWordStackPuzzles();
+  return gameData.getWordStackPuzzles().filter(
+    (puzzle: WordStackPuzzle) => puzzle.targetWord.length <= WORD_STACK_MAX_WORD_LENGTH,
+  );
 }
 
 export async function getWordSplitPuzzles(db: any, gameData: any): Promise<WordSplitPuzzle[]> {
@@ -602,31 +607,23 @@ export async function getWordExtensionPuzzles(
 }
 
 export async function validateWordExtension(db: any, gameData: any, shownWord: string, submittedWord: string, lettersToAdd: number): Promise<{ valid: boolean }> {
+  const shown = shownWord.trim().toUpperCase();
+  const submitted = submittedWord.trim().toUpperCase();
+  if (!isValidWordExtensionCandidate(shown, submitted, lettersToAdd)) {
+    return { valid: false };
+  }
+
   try {
-    // Enforce exact length — also checked by the route but verified here as defence-in-depth.
-    if (submittedWord.length !== shownWord.length + lettersToAdd) return { valid: false };
-
-    // word_derivatives: derivativeId = shorter shown word, wordId = longer parent word (answer).
-    const shortWords = aliasedTable(schema.words, "short_words");
-    const longWords = aliasedTable(schema.words, "long_words");
-
     const rows = await db
-      .select({ cnt: sql<number>`count(*)` })
-      .from(schema.wordDerivatives)
-      .innerJoin(shortWords, and(
-        eq(schema.wordDerivatives.derivativeId, shortWords.id),
-        eq(shortWords.word, shownWord.toUpperCase()),
-      ))
-      .innerJoin(longWords, and(
-        eq(schema.wordDerivatives.wordId, longWords.id),
-        eq(longWords.word, submittedWord.toUpperCase()),
-      ));
+      .select({ id: schema.words.id })
+      .from(schema.words)
+      .where(eq(sql`UPPER(${schema.words.word})`, submitted))
+      .limit(1);
 
-    // Authoritative: DB result is final — no fallback to dictionary.
-    return { valid: Number(rows[0]?.cnt ?? 0) > 0 };
+    return { valid: rows.length > 0 };
   } catch {}
-  // Only reach here on DB error — delegate to fallback pairs for resilience.
-  return gameData.validateWordExtension(shownWord, submittedWord, lettersToAdd);
+  // Only reach here on DB error — delegate to fallback validation for resilience.
+  return gameData.validateWordExtension(shown, submitted, lettersToAdd);
 }
 
 /**

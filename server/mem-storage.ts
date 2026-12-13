@@ -3,6 +3,7 @@ import { notificationTypeSchema } from "@shared/schema";
 import { NOTIFICATION_PREFERENCE_TYPES } from "@shared/schema";
 import type { NotificationPreferenceType } from "@shared/schema";
 import { LETTER_POOL_MAX_WORD_LENGTH, LETTER_POOL_MIN_WORD_LENGTH } from "@shared/letter-pool";
+import { isValidWordExtensionCandidate } from "@shared/word-extension";
 import { getMutualFriendCountsFromEdges, rankFriendSuggestions, type FriendSuggestion } from "./friends/discovery";
 import { SPOKEN_WORD_BANK } from "@shared/spoken-word";
 import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint, OnlineUserSummary, PageResult, PopularGameSummary } from "./storage";
@@ -666,16 +667,12 @@ export class MemStorage implements IStorage {
   async validateWordExtension(shownWord: string, submittedWord: string, lettersToAdd: number): Promise<{ valid: boolean }> {
     const upper = submittedWord.toUpperCase().trim();
     const shownUpper = shownWord.toUpperCase().trim();
-    // Exact length must match the requested difficulty.
-    if (upper.length !== shownUpper.length + lettersToAdd) return { valid: false };
-    // Check shownWord's letter multiset is a subset of submittedWord's letters
-    const submittedFreq: Record<string, number> = {};
-    for (const ch of upper) submittedFreq[ch] = (submittedFreq[ch] ?? 0) + 1;
-    for (const ch of shownUpper) {
-      if ((submittedFreq[ch] ?? 0) <= 0) return { valid: false };
-      submittedFreq[ch]--;
+    if (!isValidWordExtensionCandidate(shownUpper, upper, lettersToAdd)) {
+      return { valid: false };
     }
-    // Only declared fallback pairs are valid — no generic dictionary fallback.
+    if (wordDictSet.has(upper)) {
+      return { valid: true };
+    }
     const fallbackBucket = wordExtensionFallbackPuzzles[lettersToAdd] ?? [];
     const puzzleRow = fallbackBucket.find(p => p.shownWord === shownUpper);
     return { valid: puzzleRow?.validAnswers.includes(upper) ?? false };

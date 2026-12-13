@@ -1,5 +1,6 @@
 import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint, OnlineUserSummary, PageResult, PopularGameSummary } from "./storage";
 import { MemStorage } from "./mem-storage";
+import { isValidWordExtensionCandidate } from "@shared/word-extension";
 import type {
   Game, GameConfigUpdate, AnagramWordSet, ScrambleWord, DefinitionWord, LetterPoolWord, MakerWord,
   WordRootsPuzzle, WordLengthConfig, LetterPositionConfig, LetterHuntConfig, WordChainConfig,
@@ -210,7 +211,18 @@ export class MySQLStorage implements IStorage {
   async getWordBloomPuzzle(seed: number): Promise<{ seed: string; maxDepth: number }> { return this.gameData.getWordBloomPuzzle(seed); }
   async validateWordBloom(currentWord: string, nextWord: string): Promise<{ valid: boolean; isMiddle: boolean }> { return this.gameData.validateWordBloom(currentWord, nextWord); }
   async getWordExtensionPuzzles(lettersToAdd: number, seed?: number): Promise<import("@shared/schema").WordExtensionPuzzle[]> { return Words.getWordExtensionPuzzles(await this.getDb(), this.gameData, lettersToAdd, seed); }
-  async validateWordExtension(shownWord: string, submittedWord: string, lettersToAdd: number): Promise<{ valid: boolean }> { return Words.validateWordExtension(await this.getDb(), this.gameData, shownWord, submittedWord, lettersToAdd); }
+  async validateWordExtension(shownWord: string, submittedWord: string, lettersToAdd: number): Promise<{ valid: boolean }> {
+    const shown = shownWord.trim().toUpperCase();
+    const submitted = submittedWord.trim().toUpperCase();
+    if (!isValidWordExtensionCandidate(shown, submitted, lettersToAdd)) {
+      return { valid: false };
+    }
+    await this.wordPreloadPromise;
+    if (this.wordSet.size > 0) {
+      return { valid: this.wordSet.has(submitted) };
+    }
+    return Words.validateWordExtension(await this.getDb(), this.gameData, shown, submitted, lettersToAdd);
+  }
 
   // ── Parts of speech & word definitions ─────────────────────────────────────
   async listPartsOfSpeech() { return WordDefs.listPartsOfSpeech(await this.getDb()); }

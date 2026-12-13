@@ -104,6 +104,8 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
   const recordedRef = useRef(false);
   const chainRef = useRef<string[]>([]);
   const isSurvivalRef = useRef(isSurvival);
+  const validationInFlightRef = useRef(false);
+  const lastAttemptedWordRef = useRef("");
   const [hintsUsed, setHintsUsed] = useState(0);
   const hintsUsedRef = useRef(0);
   const [hintedWordIndices, setHintedWordIndices] = useState<number[]>([]);
@@ -184,6 +186,8 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
     setChain(initialChain);
     setHintedWordIndices([]);
     setCurrentInput("");
+    validationInFlightRef.current = false;
+    lastAttemptedWordRef.current = "";
     setTimeLeft(isSurvivalRef.current ? effectiveSurvivalTime : effectiveGameDuration);
     setErrorMsg("");
     setTimeout(() => {
@@ -226,11 +230,13 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
     }
   }, [chain]);
 
-  const submitWord = useCallback(async () => {
-    if (validating || gameStatus !== "playing" || !isSessionActive(sessionId)) return;
+  const submitWord = useCallback(async (force = false) => {
+    if (validationInFlightRef.current || validating || gameStatus !== "playing" || !isSessionActive(sessionId)) return;
     const activeSession = sessionId;
     const word = currentInput.toUpperCase().trim();
     if (!word) return;
+    if (!force && lastAttemptedWordRef.current === word) return;
+    lastAttemptedWordRef.current = word;
 
     if (word.length !== wordLength) {
       setErrorMsg(`Word must be ${wordLength} letters`);
@@ -264,6 +270,7 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
     }
 
     setValidating(true);
+    validationInFlightRef.current = true;
     try {
       const response = await apiRequest("POST", "/api/games/validate-word", { word });
       if (!isSessionActive(activeSession)) return;
@@ -309,12 +316,35 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
       setTimeout(() => {
         if (isSessionActive(activeSession)) setErrorMsg("");
       }, 2000);
+    } finally {
+      validationInFlightRef.current = false;
     }
   }, [currentInput, wordLength, validating, gameStatus, sessionId, isSessionActive, playSound, startSurvivalTimer]);
 
+  useEffect(() => {
+    const word = currentInput.trim().toUpperCase();
+    if (
+      gameStatus !== "playing" ||
+      validating ||
+      word.length !== wordLength ||
+      !word ||
+      lastAttemptedWordRef.current === word
+    ) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      void submitWord();
+    }, 200);
+    return () => window.clearTimeout(timeout);
+  }, [currentInput, gameStatus, wordLength, validating, submitWord]);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === "Enter") { e.preventDefault(); submitWord(); }
-  }, [submitWord]);
+    if (e.key === "Enter" && currentInput.length === wordLength) {
+      e.preventDefault();
+      void submitWord(true);
+    }
+  }, [currentInput.length, wordLength, submitWord]);
 
   const useHint = useCallback(async () => {
     if (hintsUsedRef.current >= maxHints || gameStatus !== "playing" || hintLoading || !isSessionActive(sessionId)) return;
@@ -662,22 +692,37 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
             <Input
               ref={inputRef}
               value={currentInput}
-              onChange={(e) => setCurrentInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, wordLength))}
+              onChange={(e) => {
+                const nextValue = e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, wordLength);
+                if (nextValue !== lastAttemptedWordRef.current) {
+                  lastAttemptedWordRef.current = "";
+                }
+                setCurrentInput(nextValue);
+              }}
               onKeyDown={handleKeyDown}
               placeholder={`${wordLength}-letter word…`}
               maxLength={wordLength}
+              readOnly={validating}
+              aria-describedby="ladder-rush-input-help ladder-rush-validation-status"
               className="font-mono text-lg tracking-wider uppercase max-w-xs"
               autoFocus
               data-testid="input-word"
             />
             <Button
-              onClick={submitWord}
+              onClick={() => void submitWord(true)}
               disabled={validating || currentInput.length !== wordLength}
               data-testid="button-submit"
+              aria-label="Check word now"
             >
-              {validating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Add"}
+              {validating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check"}
             </Button>
           </div>
+          <p id="ladder-rush-input-help" className="text-xs text-center text-muted-foreground">
+            Enter a {wordLength}-letter word. It will be checked automatically.
+          </p>
+          <p id="ladder-rush-validation-status" className="sr-only" role="status" aria-live="polite">
+            {validating ? "Checking word…" : ""}
+          </p>
           {!locked && (
             <div className="flex items-center justify-center gap-3 pt-2 border-t border-border/40">
               <Button

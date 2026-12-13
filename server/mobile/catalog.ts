@@ -15,6 +15,11 @@ export const MOBILE_GAME_SLUGS = [
   "progressive-reveal",
   "no-repeats",
   "letter-balance",
+  "letter-position",
+  "word-chain",
+  "word-length",
+  "word-roots",
+  "definition-match",
 ] as const;
 
 export type MobileGameCatalogEntry = Pick<

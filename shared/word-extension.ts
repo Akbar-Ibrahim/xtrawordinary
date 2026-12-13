@@ -45,3 +45,28 @@ export function getWordExtensionLeaderboardSlug(
   }
   return variant.slug;
 }
+
+export function isValidWordExtensionCandidate(
+  shownWord: string,
+  submittedWord: string,
+  lettersToAdd: number,
+): boolean {
+  if (!Number.isInteger(lettersToAdd) || lettersToAdd < 1) return false;
+
+  const shown = shownWord.trim().toUpperCase();
+  const submitted = submittedWord.trim().toUpperCase();
+  if (!/^[A-Z]+$/.test(shown) || !/^[A-Z]+$/.test(submitted)) return false;
+  if (submitted.length !== shown.length + lettersToAdd) return false;
+
+  const submittedCounts = new Map<string, number>();
+  for (const ch of submitted) {
+    submittedCounts.set(ch, (submittedCounts.get(ch) ?? 0) + 1);
+  }
+  for (const ch of shown) {
+    const remaining = submittedCounts.get(ch) ?? 0;
+    if (remaining <= 0) return false;
+    submittedCounts.set(ch, remaining - 1);
+  }
+
+  return true;
+}

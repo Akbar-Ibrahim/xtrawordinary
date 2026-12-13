@@ -1,3 +1,5 @@
+export const WORD_STACK_MAX_WORD_LENGTH = 8;
+
 export const WORD_STACK_VARIANTS = [
   {
     challenge: "build-up",
