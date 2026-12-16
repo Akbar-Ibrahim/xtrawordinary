@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { ShareResults } from "@/components/share-results";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { usePuzzleHistory } from "@/hooks/use-puzzle-history";
 import { useGameSession } from "@/hooks/use-game-session";
 
@@ -1142,7 +1143,7 @@ export function DeepShellWordsGame({
                 <h3 className="text-xl font-bold">
                   {didWin ? "All Rounds Solved!" : isSurvival ? "Time's Up!" : "Game Over!"}
                 </h3>
-                <p className="text-muted-foreground mt-1">{completionMessage}</p>
+                <p className="text-muted-foreground mt-1"><CompletionMessageText message={completionMessage} /></p>
               </motion.div>
 
               <div className="grid grid-cols-2 gap-4 max-w-xs mx-auto">

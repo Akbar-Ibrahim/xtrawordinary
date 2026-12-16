@@ -14,6 +14,7 @@ import { AuthModal } from "@/components/auth-modal";
 import { AnimatedNumber } from "@/components/animated-number";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useGameSession } from "@/hooks/use-game-session";
 import { apiRequest } from "@/lib/queryClient";
@@ -436,7 +437,7 @@ function WordSweepClassic({ groupSeed, locked }: { groupSeed?: number; locked?: 
                     ? "You cleared every letter from the grid!"
                     : `You cleared ${totalLetters - remainingLetters} of ${totalLetters} letters`}
                 </p>
-                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary" data-testid="text-final-score">
                     <AnimatedNumber value={score} /> points
@@ -754,7 +755,7 @@ function WordSweepGuided({ groupSeed, locked, overrideSlug, isUntimed }: { group
               <h2 className="text-2xl font-bold" data-testid="text-result-title">
                 {isPerfectClear ? "Puzzle Cleared!" : "Game Over"}
               </h2>
-              <p className="text-muted-foreground mt-1">{completionMessage}</p>
+              <p className="text-muted-foreground mt-1"><CompletionMessageText message={completionMessage} /></p>
             </div>
             <div className="flex justify-center gap-6 flex-wrap">
               <div className="text-center">

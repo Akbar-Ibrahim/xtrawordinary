@@ -19,7 +19,8 @@ import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useAuth } from "@/lib/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { ShareResults } from "@/components/share-results";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getPerformanceCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordExtensionPuzzle } from "@shared/schema";
 import { TryAnotherGameButton } from "@/components/try-another-game-button";
@@ -188,6 +189,7 @@ function WordExtensionPlay({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const endedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSubmittedWordRef = useRef<string | null>(null);
 
   // Daily and group play provide a seed so every player gets the same sequence.
   const { data: puzzles, isLoading, error, refetch } = useQuery<WordExtensionPuzzle[]>({
@@ -227,7 +229,7 @@ function WordExtensionPlay({
     if (gameStatus === "ended") {
       clearInterval(timerRef.current!);
       reportResult(score, answeredCount > 0, answeredCount);
-      setCompletionMessage(getCompletionMessage(answeredCount > 3));
+      setCompletionMessage(getPerformanceCompletionMessage(answeredCount));
     }
   }, [gameStatus]);
 
@@ -256,9 +258,9 @@ function WordExtensionPlay({
     inputRef.current?.focus();
   }, [currentPuzzle, error, feedback, gameStatus, isLoading, isValidating]);
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = useCallback(async (candidate = userInput) => {
     if (!currentPuzzle || isValidating || feedback || gameStatus !== "playing") return;
-    const trimmed = userInput.trim();
+    const trimmed = candidate.trim();
     if (!trimmed) return;
     const submitted = trimmed.toUpperCase();
 
@@ -292,6 +294,7 @@ function WordExtensionPlay({
         setTimeout(() => {
           setFeedback(null);
           setUserInput("");
+          autoSubmittedWordRef.current = null;
           const next = round + 1;
           if (next >= playablePuzzles.length) {
             // No more puzzles — end game
@@ -313,10 +316,30 @@ function WordExtensionPlay({
     }
   }, [currentPuzzle, isValidating, feedback, gameStatus, userInput, lettersToAdd, round, playablePuzzles.length, playSound]);
 
+  const handleInputChange = (rawValue: string) => {
+    const nextWord = rawValue.replace(/[^a-zA-Z]/g, "").toUpperCase();
+    setUserInput(nextWord);
+
+    const requiredLength = currentPuzzle?.shownWord.length + lettersToAdd;
+    if (!currentPuzzle || nextWord.length < requiredLength) {
+      autoSubmittedWordRef.current = null;
+      return;
+    }
+
+    if (
+      nextWord.length === requiredLength &&
+      autoSubmittedWordRef.current !== nextWord
+    ) {
+      autoSubmittedWordRef.current = nextWord;
+      void handleSubmit(nextWord);
+    }
+  };
+
   const handleSkip = useCallback(() => {
     if (gameStatus !== "playing" || !puzzles) return;
     const next = round + 1;
     setUserInput("");
+    autoSubmittedWordRef.current = null;
     setFeedback(null);
     if (next >= playablePuzzles.length) {
       if (!endedRef.current) {
@@ -340,6 +363,7 @@ function WordExtensionPlay({
     setScore(0);
     setAnsweredCount(0);
     setUserInput("");
+    autoSubmittedWordRef.current = null;
     setFeedback(null);
     setTimeLeft(totalTime);
     setCompletionMessage("");
@@ -375,7 +399,7 @@ function WordExtensionPlay({
             <div className="text-center space-y-2">
               <Trophy className="h-14 w-14 mx-auto text-[hsl(38,92%,50%)]" />
               <h3 className="text-2xl font-bold">Game Over!</h3>
-              <p className="text-muted-foreground text-sm">{completionMessage}</p>
+              <p className="text-muted-foreground text-sm"><CompletionMessageText message={completionMessage} /></p>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
@@ -525,7 +549,7 @@ function WordExtensionPlay({
                 <Input
                   ref={inputRef}
                   value={userInput}
-                  onChange={e => setUserInput(e.target.value.toUpperCase())}
+                  onChange={e => handleInputChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={`Type a ${targetLength}-letter word…`}
                   className="text-center font-mono text-lg tracking-widest uppercase"
@@ -539,7 +563,7 @@ function WordExtensionPlay({
                 />
                 <div className="flex gap-2">
                   <Button
-                    onClick={handleSubmit}
+                    onClick={() => handleSubmit()}
                     disabled={isValidating || !!feedback || !userInput.trim()}
                     className="flex-1"
                     data-testid="btn-submit"

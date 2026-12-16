@@ -22,6 +22,7 @@ import { useAuth } from "@/lib/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { ShareResults } from "@/components/share-results";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordRootsPuzzle } from "@shared/schema";
 import { TryAnotherGameButton } from "@/components/try-another-game-button";
@@ -245,7 +246,7 @@ export function WordRootsGame({ groupSeed, locked, quizMode, isUntimed, timeLimi
 
             {completionMessage && (
               <p className="text-sm italic text-muted-foreground text-center" data-testid="text-completion-message">
-                {completionMessage}
+                <CompletionMessageText message={completionMessage} />
               </p>
             )}
 

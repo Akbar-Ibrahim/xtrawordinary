@@ -15,7 +15,8 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -139,6 +140,8 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft] = useState(120);
   const [timedOut, setTimedOut] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "correct" | "wrong" | "invalid"; message: string } | null>(null);
@@ -178,7 +181,15 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
         if (prev <= 1) {
           stopTimer();
           playSound("lose");
-          setCompletionMessage(getCompletionMessage(false));
+          setCompletionMessage(getCompletionMessageForRun({
+            wordsCompleted: wordsCompletedRef.current,
+            isWin: false,
+            isOpenEndedClassic,
+            isSurvival: isSurvivalRef.current,
+            wordCountTarget: initialWordCount,
+            quizMode,
+            customPlay,
+          }));
           setTimedOut(true);
           setGameStatus("lost");
           return 0;
@@ -186,7 +197,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
         return prev - 1;
       });
     }, 1000);
-  }, [stopTimer, timePerChallenge, survivalTime]);
+  }, [stopTimer, timePerChallenge, survivalTime, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   const startGame = useCallback((c: Challenge, survival: boolean, seedOverride?: number) => {
     resetRecorded();
@@ -198,6 +209,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
@@ -342,6 +354,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
       
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
+      wordsCompletedRef.current = newWordsCompleted;
       setUserInput("");
       inputRef.current?.focus();
 
@@ -689,7 +702,19 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => { stopTimer(); setCompletionMessage(getCompletionMessage(false)); setGameStatus("lost"); }}
+                      onClick={() => {
+                        stopTimer();
+                        setCompletionMessage(getCompletionMessageForRun({
+                          wordsCompleted: wordsCompletedRef.current,
+                          isWin: false,
+                          isOpenEndedClassic,
+                          isSurvival: isSurvivalRef.current,
+                          wordCountTarget: initialWordCount,
+                          quizMode,
+                          customPlay,
+                        }));
+                        setGameStatus("lost");
+                      }}
                       className="gap-1.5 text-muted-foreground hover:text-foreground"
                       data-testid="button-end-game"
                     >
@@ -725,7 +750,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
                 <p className="text-muted-foreground">
                   You completed {CHALLENGE_CONFIG[challenge].name}!
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 {canSuggestSurvival && !isSurvival && (
                   wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                     <SurvivalSuggestion
@@ -871,7 +896,7 @@ export function LetterPositionGame({ initialChallenge, groupSeed, locked, initia
                 <p className="text-muted-foreground">
                   You completed {wordsCompleted} words in {CHALLENGE_CONFIG[challenge].name}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   {personalBest > 0 && (

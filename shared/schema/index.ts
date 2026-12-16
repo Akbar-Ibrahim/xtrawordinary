@@ -16,4 +16,5 @@ export * from "./analytics";
 export * from "./contact";
 export * from "./game-reports";
 export * from "./user-safety";
+export * from "./completion-messages";
 export * from "../usernames";

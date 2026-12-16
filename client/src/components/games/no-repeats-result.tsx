@@ -10,6 +10,7 @@ import { type Challenge, CHALLENGE_CONFIG } from "./no-repeats-helpers";
 import { WordExamplesPanel } from "@/components/word-examples-panel";
 import type { NoRepeatsPlayMode } from "@shared/no-repeats";
 import { SurvivalSuggestion } from "./survival-suggestion";
+import { CompletionMessageText } from "@/components/completion-message-text";
 
 interface NoRepeatsResultProps {
   gameStatus: "won" | "lost";
@@ -109,7 +110,7 @@ export function NoRepeatsResult({
               : `You found ${wordsCompleted} word${wordsCompleted !== 1 ? "s" : ""} before time ran out.`}
           </p>
           <p className="text-sm italic text-muted-foreground mb-4" data-testid="text-completion-message">
-            {completionMessage}
+            <CompletionMessageText message={completionMessage} />
           </p>
           {survivalSuggestion && !isSurvival && onTrySurvival && (
             <SurvivalSuggestion

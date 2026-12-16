@@ -481,7 +481,6 @@ export function GamePlayArea({
           isUntimed
           groupSeed={receiverChallenge?.seed ?? undefined}
           locked={isSenderMode || isReceiverMode}
-          wordTarget={standardPlayConfig.wordTarget ?? undefined}
           onLeaderboardModeChange={onLeaderboardModeChange}
         />
       ) : isUntimed && slug === "ladder-rush" ? (
@@ -523,7 +522,6 @@ export function GamePlayArea({
           groupSeed={effectiveGroupSeed}
           locked={isSenderMode || isReceiverMode}
           initialTimeLimit={!isUntimed ? (standardPlayConfig.timeLimitSeconds ?? undefined) : undefined}
-          wordTarget={standardPlayConfig.wordTarget ?? undefined}
           isUntimed={isUntimed}
           onLeaderboardModeChange={onLeaderboardModeChange}
         />

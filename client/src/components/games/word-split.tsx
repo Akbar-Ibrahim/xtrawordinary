@@ -28,6 +28,7 @@ import type { WordSplitPuzzle } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { apiRequest } from "@/lib/queryClient";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { usePuzzleHistory } from "@/hooks/use-puzzle-history";
 import {
@@ -482,7 +483,7 @@ export function WordSplitGame({
                       ? "You skipped all the puzzles. Give it another try!"
                       : `You solved ${puzzlesCompleted} of ${totalPuzzles} puzzles.`}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary" data-testid="text-final-score">
                     <AnimatedNumber value={score} /> points
@@ -569,7 +570,7 @@ export function WordSplitGame({
                   ? "You ended before solving any puzzles."
                   : `You solved ${puzzlesCompleted} of ${totalPuzzles} puzzles before ending.`}
               </p>
-              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
               <div className="space-y-1">
                 <div className="text-3xl font-bold text-primary" data-testid="text-final-score">
                   <AnimatedNumber value={score} /> points

@@ -15,7 +15,8 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -244,6 +245,8 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft] = useState(120);
   const [timedOut, setTimedOut] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "correct" | "wrong" | "invalid"; message: string } | null>(null);
@@ -297,7 +300,15 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
         if (prev <= 1) {
           stopTimer();
           playSound("lose");
-          setCompletionMessage(getCompletionMessage(false));
+          setCompletionMessage(getCompletionMessageForRun({
+            wordsCompleted: wordsCompletedRef.current,
+            isWin: false,
+            isOpenEndedClassic,
+            isSurvival: isSurvivalRef.current,
+            wordCountTarget: initialWordCount,
+            quizMode,
+            customPlay,
+          }));
           setTimedOut(true);
           setGameStatus("lost");
           return 0;
@@ -305,7 +316,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
         return prev - 1;
       });
     }, 1000);
-  }, [stopTimer, timePerChallenge, survivalTime]);
+  }, [stopTimer, timePerChallenge, survivalTime, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   const lastConstraintRef = useRef<FrequencyConstraint | null>(null);
   const lastMultiConstraintRef = useRef<MultiLetterConstraint | null>(null);
@@ -320,6 +331,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
@@ -459,6 +471,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
       
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
+      wordsCompletedRef.current = newWordsCompleted;
 
       if (initialWordCount !== null && !isOpenEndedClassic && newWordsCompleted >= wordsPerChallenge) {
         stopTimer();
@@ -826,7 +839,19 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => { stopTimer(); setCompletionMessage(getCompletionMessage(false)); setGameStatus("lost"); }}
+                        onClick={() => {
+                          stopTimer();
+                          setCompletionMessage(getCompletionMessageForRun({
+                            wordsCompleted: wordsCompletedRef.current,
+                            isWin: false,
+                            isOpenEndedClassic,
+                            isSurvival: isSurvivalRef.current,
+                            wordCountTarget: initialWordCount,
+                            quizMode,
+                            customPlay,
+                          }));
+                          setGameStatus("lost");
+                        }}
                         data-testid="button-end-game"
                       >
                         End Game
@@ -862,7 +887,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                 <p className="text-muted-foreground">
                   You completed {CHALLENGE_CONFIG[challenge].name}!
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   {personalBest > 0 && (
@@ -987,7 +1012,7 @@ export function LetterFrequencyGame({ initialChallenge, initialLetter, initialLe
                 <p className="text-muted-foreground">
                   You found {wordsCompleted} words
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 {canSuggestSurvival && !isSurvival && (
                   wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                     <SurvivalSuggestion

@@ -1091,7 +1091,6 @@ const baseGamesData: Game[] = [
     hasSurvival: true,
     modes: NO_REPEATS_GAME_MODES,
     timeLimitSeconds: 120,
-    wordTarget: 15,
     ogImage: "/og/no-repeats.png",
   },
   {

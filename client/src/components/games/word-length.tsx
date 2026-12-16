@@ -15,7 +15,8 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -184,6 +185,8 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft] = useState(120);
   const [timedOut, setTimedOut] = useState(false);
   const [gameStatus, setGameStatus] = useState<"menu" | "playing" | "won" | "lost">("menu");
@@ -201,6 +204,7 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
   const timerGenerationRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const isSurvivalRef = useRef(false);
+  const autoSubmittedWordRef = useRef<string | null>(null);
 
   const wordsPerVariation = initialWordCount ?? 100;
   const timePerVariation = initialTimeLimit ?? 600;
@@ -225,7 +229,15 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
         if (prev <= 1) {
           stopTimer();
           playSound("lose");
-          setCompletionMessage(getCompletionMessage(false));
+          setCompletionMessage(getCompletionMessageForRun({
+            wordsCompleted: wordsCompletedRef.current,
+            isWin: false,
+            isOpenEndedClassic,
+            isSurvival: isSurvivalRef.current,
+            wordCountTarget: initialWordCount,
+            quizMode,
+            customPlay,
+          }));
           setTimedOut(true);
           setGameStatus("lost");
           return 0;
@@ -233,7 +245,7 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
         return prev - 1;
       });
     }, 1000);
-  }, [stopTimer, timePerVariation, survivalTime]);
+  }, [stopTimer, timePerVariation, survivalTime, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   const lastConstraintRef = useRef<LevelConstraint | null>(null);
 
@@ -247,9 +259,11 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
+    autoSubmittedWordRef.current = null;
     setFeedback(null);
     const chosenConstraint = pinnedConstraint ?? generateConstraint(varId, seedRngRef.current);
     lastConstraintRef.current = chosenConstraint;
@@ -298,10 +312,10 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
     };
   }, []);
 
-  const checkAnswer = async () => {
-    if (!userInput.trim() || !constraint || validateMutation.isPending) return;
+  const checkAnswer = async (candidate = userInput) => {
+    if (!candidate.trim() || !constraint || validateMutation.isPending) return;
 
-    const upperWord = userInput.toUpperCase();
+    const upperWord = candidate.toUpperCase();
 
     if (freshAnswers.isBlocked(upperWord)) {
       playSound("wrong");
@@ -357,7 +371,9 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
       setScore((prev) => prev + 100 + variation * 20);
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
+      wordsCompletedRef.current = newWordsCompleted;
       setUserInput("");
+      autoSubmittedWordRef.current = null;
       inputRef.current?.focus();
 
       setTimeout(() => {
@@ -381,6 +397,22 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
         setFeedback(null);
         inputRef.current?.focus();
       }, 1500);
+    }
+  };
+
+  const handleInputChange = (rawValue: string) => {
+    const nextWord = rawValue.replace(/[^a-zA-Z]/g, "").toUpperCase();
+    setUserInput(nextWord);
+
+    const requiredLength = constraint?.length;
+    if (!requiredLength || nextWord.length < requiredLength) {
+      autoSubmittedWordRef.current = null;
+      return;
+    }
+
+    if (nextWord.length === requiredLength && autoSubmittedWordRef.current !== nextWord) {
+      autoSubmittedWordRef.current = nextWord;
+      void checkAnswer(nextWord);
     }
   };
 
@@ -596,11 +628,12 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
                     <Input
                       ref={inputRef}
                       value={userInput}
-                      onChange={(e) => setUserInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+                      onChange={(e) => handleInputChange(e.target.value)}
                       placeholder={`Enter a ${constraint?.length || 5}-letter word...`}
                       aria-label="Enter your word"
                       className="text-center text-lg uppercase"
                       maxLength={constraint?.length || 8}
+                      disabled={validateMutation.isPending}
                       data-testid="input-word"
                     />
                     <Button
@@ -666,7 +699,19 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => { stopTimer(); setCompletionMessage(getCompletionMessage(false)); setGameStatus("lost"); }}
+                      onClick={() => {
+                        stopTimer();
+                        setCompletionMessage(getCompletionMessageForRun({
+                          wordsCompleted: wordsCompletedRef.current,
+                          isWin: false,
+                          isOpenEndedClassic,
+                          isSurvival: isSurvivalRef.current,
+                          wordCountTarget: initialWordCount,
+                          quizMode,
+                          customPlay,
+                        }));
+                        setGameStatus("lost");
+                      }}
                       className="gap-1.5 text-muted-foreground hover:text-foreground"
                       data-testid="button-end-game"
                     >
@@ -710,7 +755,7 @@ export function WordLengthGame({ initialChallenge, initialVariation, customConst
                     ? (customConstraint ? "You completed the custom challenge!" : `You completed Variation ${variation}!`)
                     : `You completed ${wordsCompleted} words`}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 {canSuggestSurvival && !isSurvival && (
                   wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                     <SurvivalSuggestion

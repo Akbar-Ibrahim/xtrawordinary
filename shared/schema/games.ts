@@ -56,7 +56,7 @@ export const GAME_CONFIG_SUPPORT: Readonly<Record<string, readonly GameConfigFie
   "letter-hunt": ["timeLimitSeconds"],
   "letter-pool": ["livesCount"],
   "letter-position": ["timeLimitSeconds"],
-  "no-repeats": ["timeLimitSeconds", "wordTarget"],
+  "no-repeats": ["timeLimitSeconds"],
   "progressive-reveal": ["livesCount"],
   "shell-words": ["timeLimitSeconds"],
   "deep-shell-words": ["timeLimitSeconds"],

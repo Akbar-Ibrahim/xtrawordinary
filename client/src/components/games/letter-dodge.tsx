@@ -13,7 +13,8 @@ import { AnimatedNumber } from "@/components/animated-number";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -204,14 +205,22 @@ export function LetterDodgeGame({
           clearInterval(timerRef.current!);
           timerRef.current = null;
           playSound("lose");
-          setCompletionMessage(getCompletionMessage(scoreRef.current > 0));
+          setCompletionMessage(getCompletionMessageForRun({
+            wordsCompleted: foundWordsRef.current.length,
+            isWin: scoreRef.current > 0,
+            isOpenEndedClassic,
+            isSurvival: isSurvivalRef.current,
+            wordCountTarget: initialWordCount,
+            quizMode,
+            customPlay,
+          }));
           setGameStatus("finished");
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-  }, [stopTimer, playSound]);
+  }, [stopTimer, playSound, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   const lastForbiddenLettersRef = useRef<string[]>([]);
 
@@ -746,7 +755,7 @@ export function LetterDodgeGame({
         <div className="text-center space-y-2">
           <Trophy className="h-12 w-12 mx-auto text-primary" />
           <h3 className="text-2xl font-bold">{score} pts</h3>
-          <p className="text-muted-foreground">{completionMessage}</p>
+          <p className="text-muted-foreground"><CompletionMessageText message={completionMessage} /></p>
           {canSuggestSurvival && !isSurvivalRef.current && (
             foundWords.length >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
               <SurvivalSuggestion

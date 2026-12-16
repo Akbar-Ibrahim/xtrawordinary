@@ -28,6 +28,7 @@ import { AnimatedNumber } from "@/components/animated-number";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { ShareResults } from "@/components/share-results";
 import { TryAnotherGameButton } from "@/components/try-another-game-button";
 import { AuthModal } from "@/components/auth-modal";
@@ -340,7 +341,7 @@ export function WordFusionGame({
               <Trophy className={`mx-auto h-12 w-12 ${won ? "text-amber-500" : "text-muted-foreground"}`} />
               <h2 className="text-3xl font-black">{won ? "Fusion complete!" : "Time's up!"}</h2>
               <p className="text-2xl font-bold text-primary">{score} pts</p>
-              <p className="text-sm italic text-muted-foreground">{completionMessage}</p>
+              <p className="text-sm italic text-muted-foreground"><CompletionMessageText message={completionMessage} /></p>
             </div>
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="rounded-lg bg-muted/50 p-3"><div className="text-2xl font-bold">{results.length}</div><div className="text-xs text-muted-foreground">Words fused</div></div>

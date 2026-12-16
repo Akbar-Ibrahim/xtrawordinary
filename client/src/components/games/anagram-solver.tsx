@@ -14,6 +14,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import type { AnagramWordSet } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { makeSeededRng } from "@/lib/seeded-rng";
 import { usePuzzleHistory } from "@/hooks/use-puzzle-history";
@@ -373,7 +374,7 @@ export function AnagramSolverGame({ groupSeed, locked, quizMode, customWords, ti
                     ? `You solved all ${wordsSolved} words!`
                     : `You solved ${wordsSolved} word${wordsSolved !== 1 ? "s" : ""}!`}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                 {personalBest > 0 && (
                   <p className="text-sm text-muted-foreground" data-testid="text-personal-best">

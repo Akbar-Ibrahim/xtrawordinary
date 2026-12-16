@@ -861,6 +861,26 @@ export const contactMessageReplies = mysqlTable("contact_message_replies", {
   index("contact_message_replies_sent_at_idx").on(table.sentAt),
 ]);
 
+export const completionMessages = mysqlTable("completion_messages", {
+  id: int("id").primaryKey().autoincrement(),
+  sourceKey: varchar("source_key", { length: 100 }).unique(),
+  message: text("message").notNull(),
+  performanceTier: mysqlEnum("performance_tier", [
+    "under-20",
+    "20-49",
+    "50-69",
+    "70-100",
+    "over-100",
+  ]),
+  outcome: mysqlEnum("outcome", ["win", "loss"]),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+}, (table) => [
+  index("completion_messages_active_tier_id_idx").on(table.isActive, table.performanceTier, table.id),
+  index("completion_messages_active_outcome_id_idx").on(table.isActive, table.outcome, table.id),
+]);
+
 export const gameReports = mysqlTable("game_reports", {
   id: int("id").primaryKey().autoincrement(),
   gameSlug: varchar("game_slug", { length: 100 }).notNull(),

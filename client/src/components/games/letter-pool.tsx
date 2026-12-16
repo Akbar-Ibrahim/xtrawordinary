@@ -13,6 +13,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import type { LetterPoolWord } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { TryAnotherGameButton } from "@/components/try-another-game-button";
 import {
@@ -631,7 +632,7 @@ export function LetterPoolSession({ initialChallenge, initialDecoyCount, groupSe
                     ? "You completed all the words!"
                     : `The word was "${currentWord.word}"`}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   <div className="text-sm text-muted-foreground">

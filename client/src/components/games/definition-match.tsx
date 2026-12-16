@@ -14,6 +14,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import type { DefinitionWord } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { makeSeededRng } from "@/lib/seeded-rng";
 import { usePuzzleHistory } from "@/hooks/use-puzzle-history";
@@ -496,7 +497,7 @@ export function DefinitionMatchGame({ groupSeed, locked, quizMode, customWords: 
                 </motion.div>
                 <h3 className="text-2xl font-bold">Vocabulary Master!</h3>
                 <p className="text-muted-foreground">You matched all {wordsCompleted} definitions!</p>
-                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                 {personalBest > 0 && (
                   <p className="text-sm text-muted-foreground" data-testid="text-personal-best">
@@ -579,7 +580,7 @@ export function DefinitionMatchGame({ groupSeed, locked, quizMode, customWords: 
                 <p className="text-muted-foreground">
                   {`${wordsCompleted} of ${activeWords.length} definitions matched${timedOut ? " before time ran out." : "."}`}
                 </p>
-                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                 {personalBest > 0 && (
                   <p className="text-sm text-muted-foreground" data-testid="text-personal-best">

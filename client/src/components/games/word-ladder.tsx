@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import { AuthModal } from "@/components/auth-modal";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import type { WordLadderPuzzle } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -75,6 +76,7 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
   const [showPaths, setShowPaths] = useState(false);
   const [score, setScore] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSubmittedWordRef = useRef<string | null>(null);
   const ladderScrollRef = useRef<HTMLDivElement>(null);
   const newestRungRef = useRef<HTMLDivElement>(null);
   const {
@@ -103,6 +105,7 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
     setPuzzle(selected);
     setLadder([selected.start]);
     setCurrentInput("");
+    autoSubmittedWordRef.current = null;
     setGameStatus("playing");
     setValidating(false);
     setErrorMsg("");
@@ -153,10 +156,10 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
     return Math.max(10, baseScore + parBonus - hintPenalty);
   }, []);
 
-  const submitWord = useCallback(async () => {
+  const submitWord = useCallback(async (candidate = currentInput) => {
     if (!puzzle || validating || gameStatus !== "playing" || !isSessionActive(sessionId)) return;
     const activeSession = sessionId;
-    const word = currentInput.toUpperCase().trim();
+    const word = candidate.toUpperCase().trim();
     if (!word) return;
 
     if (word.length !== puzzle.start.length) {
@@ -218,6 +221,7 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
         setLadder(newLadder);
         setCurrentInput("");
       });
+      autoSubmittedWordRef.current = null;
       playSound("correct");
       setTimeout(() => {
         if (!isSessionActive(activeSession)) return;
@@ -245,6 +249,23 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
       }, 2000);
     }
   }, [puzzle, currentInput, lastWord, ladder, validating, gameStatus, sessionId, isSessionActive, endSession, playSound, calculateScore, hintsUsed, reportResult]);
+
+  const handleInputChange = useCallback((rawValue: string) => {
+    const nextWord = rawValue.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, puzzle?.start.length ?? 0);
+    setCurrentInput(nextWord);
+
+    const requiredLength = puzzle?.start.length;
+    if (!requiredLength || nextWord.length < requiredLength) {
+      autoSubmittedWordRef.current = null;
+      return;
+    }
+
+    if (nextWord.length === requiredLength && autoSubmittedWordRef.current !== nextWord) {
+      autoSubmittedWordRef.current = nextWord;
+      setErrorMsg("");
+      void submitWord(nextWord);
+    }
+  }, [puzzle?.start.length, submitWord]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -564,16 +585,17 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
                 <Input
                   ref={inputRef}
                   value={currentInput}
-                  onChange={(e) => setCurrentInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, puzzle.start.length))}
+                  onChange={(e) => handleInputChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={`Type a ${puzzle.start.length}-letter word...`}
                   maxLength={puzzle.start.length}
                   className="font-mono text-lg tracking-wider uppercase max-w-xs"
                   autoFocus
+                  disabled={validating}
                   data-testid="input-word"
                 />
                 <Button
-                  onClick={submitWord}
+                  onClick={() => submitWord()}
                   disabled={validating || currentInput.length !== puzzle.start.length}
                   data-testid="button-submit"
                 >
@@ -637,7 +659,7 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
                 </div>
 
                 <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message">
-                  {completionMessage}
+                  <CompletionMessageText message={completionMessage} />
                 </p>
 
                 {personalBest > 0 && (
@@ -786,7 +808,7 @@ export function WordLadderGame({ initialChallenge, groupSeed, locked, isUntimed 
                 <XCircle className="h-12 w-12 mx-auto text-destructive" />
                 <h3 className="text-xl font-bold">Game Over</h3>
                 <p className="text-muted-foreground">You ended the game early.</p>
-                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <p className="text-lg font-semibold" data-testid="text-score">Score: {score} pts</p>
                 {hintsUsed > 0 && (
                   <p className="text-xs text-muted-foreground" data-testid="text-result-hint-penalty">

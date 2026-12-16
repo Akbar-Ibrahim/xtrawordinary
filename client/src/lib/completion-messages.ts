@@ -1,3 +1,5 @@
+import { GENERATED_PERFORMANCE_TIER_MESSAGES } from "./completion-message-tier-copy";
+
 const WIN_MESSAGES: string[] = [
   // Victorian-era aristocrat
   "Most distinguished! Your lexical prowess would make the Queen herself blush with envy.",
@@ -676,6 +678,227 @@ const LOSS_MESSAGES: string[] = [
   "Bro, I've seen better performances from someone doing cardio. CARDIO, bro. That's how bad it was.",
 ];
 
+type CompletionMessagePerformanceTier =
+  | "under-20"
+  | "20-49"
+  | "50-69"
+  | "70-100"
+  | "over-100";
+
+export type CompletionMessageSelection =
+  | { kind: "performance"; performanceTier: CompletionMessagePerformanceTier }
+  | { kind: "outcome"; outcome: "win" | "loss" };
+
+export type StaticCompletionMessageSeedRow = {
+  sourceKey: string;
+  message: string;
+  performanceTier: CompletionMessagePerformanceTier | null;
+  outcome: "win" | "loss" | null;
+};
+
+type MessageIndexRange = readonly [start: number, end: number];
+type MessageTierRanges = Record<"win" | "loss", readonly MessageIndexRange[]>;
+type TieredCompletionMessage = {
+  sourcePool: "win" | "loss";
+  sourceIndex: number;
+  message: string;
+};
+
+/**
+ * Editorial grouping for the planned open-ended performance messages.
+ * This does not change getCompletionMessage's current win/loss selection.
+ *
+ * Ranges point to the static banks above. Keep these banks in their current
+ * order; append new copy or update the ranges and the test when reorganizing.
+ */
+const PERFORMANCE_TIER_MESSAGE_RANGES: Record<
+  CompletionMessagePerformanceTier,
+  MessageTierRanges
+> = {
+  "under-20": {
+    win: [[246, 253]],
+    loss: [[0, 65], [74, 81], [90, 217], [224, 231], [258, 275]],
+  },
+  "20-49": {
+    win: [[206, 211], [238, 245]],
+    loss: [[218, 223], [250, 257]],
+  },
+  "50-69": {
+    win: [[24, 31], [40, 47], [70, 77], [110, 117], [158, 165], [166, 173], [198, 205]],
+    loss: [],
+  },
+  "70-100": {
+    win: [
+      [1, 7],
+      [21, 23],
+      [33, 34],
+      [62, 66],
+      [68, 69],
+      [94, 109],
+      [118, 133],
+      [142, 157],
+      [230, 237],
+      [254, 263],
+    ],
+    loss: [],
+  },
+  "over-100": {
+    win: [[0, 0], [16, 20], [36, 36], [38, 38], [67, 67], [134, 141]],
+    loss: [],
+  },
+};
+
+function getMessagesInRanges(
+  pool: readonly string[],
+  ranges: readonly MessageIndexRange[],
+  sourcePool: TieredCompletionMessage["sourcePool"],
+): TieredCompletionMessage[] {
+  return ranges.flatMap(([start, end]) =>
+    pool.slice(start, end + 1).map((message, offset) => ({
+      sourcePool,
+      sourceIndex: start + offset,
+      message,
+    })),
+  );
+}
+
+function getUnassignedMessages(
+  pool: readonly string[],
+  ranges: readonly MessageIndexRange[],
+  sourcePool: TieredCompletionMessage["sourcePool"],
+): TieredCompletionMessage[] {
+  const assignedIndexes = new Set(
+    ranges.flatMap(([start, end]) =>
+      Array.from({ length: end - start + 1 }, (_, offset) => start + offset),
+    ),
+  );
+
+  return pool.flatMap((message, sourceIndex) =>
+    assignedIndexes.has(sourceIndex) ? [] : [{ sourcePool, sourceIndex, message }],
+  );
+}
+
+// Append the new copy to the editorial win pool only. The live win/loss
+// picker below must not serve word-count-specific copy to unrelated games.
+function buildPerformanceTiers() {
+  const tiers = {} as Record<CompletionMessagePerformanceTier, {
+    win: TieredCompletionMessage[];
+    loss: TieredCompletionMessage[];
+  }>;
+  let nextWinIndex = WIN_MESSAGES.length;
+  for (const tier of Object.keys(PERFORMANCE_TIER_MESSAGE_RANGES) as CompletionMessagePerformanceTier[]) {
+    const ranges = PERFORMANCE_TIER_MESSAGE_RANGES[tier];
+    const win = getMessagesInRanges(WIN_MESSAGES, ranges.win, "win");
+    if (tier !== "under-20") {
+      for (const message of GENERATED_PERFORMANCE_TIER_MESSAGES[tier]) {
+        win.push({ sourcePool: "win", sourceIndex: nextWinIndex++, message });
+      }
+    }
+    tiers[tier] = { win, loss: getMessagesInRanges(LOSS_MESSAGES, ranges.loss, "loss") };
+  }
+  return tiers;
+}
+
+export const COMPLETION_MESSAGES_BY_PERFORMANCE_TIER = buildPerformanceTiers();
+
+export const UNASSIGNED_COMPLETION_MESSAGES = {
+  win: getUnassignedMessages(
+    WIN_MESSAGES,
+    Object.values(PERFORMANCE_TIER_MESSAGE_RANGES).flatMap((ranges) => ranges.win),
+    "win",
+  ),
+  loss: getUnassignedMessages(
+    LOSS_MESSAGES,
+    Object.values(PERFORMANCE_TIER_MESSAGE_RANGES).flatMap((ranges) => ranges.loss),
+    "loss",
+  ),
+};
+
+const completionMessageSelectionByText = new Map<string, CompletionMessageSelection>();
+
+export function getCompletionMessageSelection(message: string): CompletionMessageSelection | null {
+  return completionMessageSelectionByText.get(message) ?? null;
+}
+
+export const STATIC_COMPLETION_MESSAGE_SEED: StaticCompletionMessageSeedRow[] = (() => {
+  const rowsBySourceKey = new Map<string, StaticCompletionMessageSeedRow>();
+  const add = (
+    entry: TieredCompletionMessage,
+    performanceTier: CompletionMessagePerformanceTier | null,
+  ) => {
+    const isLegacyEntry = entry.sourceIndex < (entry.sourcePool === "win" ? WIN_MESSAGES.length : LOSS_MESSAGES.length);
+    const sourceKey = `static:${entry.sourcePool}:${entry.sourceIndex}`;
+    rowsBySourceKey.set(sourceKey, {
+      sourceKey,
+      message: entry.message,
+      performanceTier,
+      outcome: isLegacyEntry ? entry.sourcePool : null,
+    });
+  };
+
+  for (const [tier, group] of Object.entries(COMPLETION_MESSAGES_BY_PERFORMANCE_TIER) as [
+    CompletionMessagePerformanceTier,
+    typeof COMPLETION_MESSAGES_BY_PERFORMANCE_TIER[CompletionMessagePerformanceTier],
+  ][]) {
+    for (const entry of group.win) add(entry, tier);
+    for (const entry of group.loss) add(entry, tier);
+  }
+
+  for (const entry of UNASSIGNED_COMPLETION_MESSAGES.win) add(entry, null);
+  for (const entry of UNASSIGNED_COMPLETION_MESSAGES.loss) add(entry, null);
+  return [...rowsBySourceKey.values()];
+})();
+
+export const COMPLETION_MESSAGE_PERFORMANCE_TIER_COUNTS = {
+  "under-20": COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["under-20"].win.length
+    + COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["under-20"].loss.length,
+  "20-49": COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["20-49"].win.length
+    + COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["20-49"].loss.length,
+  "50-69": COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["50-69"].win.length
+    + COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["50-69"].loss.length,
+  "70-100": COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["70-100"].win.length
+    + COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["70-100"].loss.length,
+  "over-100": COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["over-100"].win.length
+    + COMPLETION_MESSAGES_BY_PERFORMANCE_TIER["over-100"].loss.length,
+  unassigned: UNASSIGNED_COMPLETION_MESSAGES.win.length + UNASSIGNED_COMPLETION_MESSAGES.loss.length,
+};
+
+export function getCompletionMessagePerformanceTier(
+  wordsCompleted: number,
+): CompletionMessagePerformanceTier {
+  const count = Number.isFinite(wordsCompleted) ? Math.max(0, Math.floor(wordsCompleted)) : 0;
+  if (count < 20) return "under-20";
+  if (count < 50) return "20-49";
+  if (count < 70) return "50-69";
+  if (count <= 100) return "70-100";
+  return "over-100";
+}
+
+const lastPerformanceMessageByTier = new Map<CompletionMessagePerformanceTier, string>();
+
+export function getPerformanceCompletionMessage(wordsCompleted: number): string {
+  const tier = getCompletionMessagePerformanceTier(wordsCompleted);
+  const group = COMPLETION_MESSAGES_BY_PERFORMANCE_TIER[tier];
+  const pool = [...group.win, ...group.loss].map(({ message }) => message);
+  if (pool.length === 0) {
+    throw new Error(`No completion messages are assigned to the ${tier} performance tier`);
+  }
+
+  const lastMessage = lastPerformanceMessageByTier.get(tier);
+  let index = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && pool[index] === lastMessage) {
+    index = (index + 1) % pool.length;
+  }
+  const selectedMessage = pool[index];
+
+  lastPerformanceMessageByTier.set(tier, selectedMessage);
+  completionMessageSelectionByText.set(selectedMessage, {
+    kind: "performance",
+    performanceTier: tier,
+  });
+  return selectedMessage;
+}
+
 let lastWinIndex = -1;
 let lastLossIndex = -1;
 
@@ -694,5 +917,38 @@ export function getCompletionMessage(isWin: boolean): string {
     lastLossIndex = index;
   }
 
-  return pool[index];
+  const selectedMessage = pool[index];
+  completionMessageSelectionByText.set(selectedMessage, {
+    kind: "outcome",
+    outcome: isWin ? "win" : "loss",
+  });
+  return selectedMessage;
+}
+
+export function getCompletionMessageForRun({
+  wordsCompleted,
+  isWin,
+  isOpenEndedClassic = false,
+  isSurvival = false,
+  wordCountTarget,
+  quizMode = false,
+  customPlay = false,
+}: {
+  wordsCompleted: number;
+  isWin: boolean;
+  isOpenEndedClassic?: boolean;
+  isSurvival?: boolean;
+  wordCountTarget?: number | null;
+  quizMode?: boolean;
+  customPlay?: boolean;
+}): string {
+  const hasNoFiniteWordTarget = wordCountTarget == null;
+  const usesPerformanceTier =
+    isOpenEndedClassic ||
+    isSurvival ||
+    (hasNoFiniteWordTarget && (!quizMode || customPlay));
+
+  return usesPerformanceTier
+    ? getPerformanceCompletionMessage(wordsCompleted)
+    : getCompletionMessage(isWin);
 }

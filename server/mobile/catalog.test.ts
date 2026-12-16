@@ -16,7 +16,18 @@ test("mobile game catalogue contains only the curated games in the configured or
   );
   assert.equal(catalog.find((game) => game.slug === "progressive-reveal")?.name, "Word Reveal: Tile Tap");
   assert.equal(catalog.find((game) => game.slug === "letter-balance")?.name, "Vowel & Consonant");
+  assert.equal(catalog.find((game) => game.slug === "no-repeats")?.wordTarget, undefined);
   assert.equal(catalog.some((game) => "playCount" in game), false);
+});
+
+test("mobile catalogue omits stale No Repeats targets from persisted game config", () => {
+  const catalog = buildMobileGameCatalog(
+    gamesData.map((game) =>
+      game.slug === "no-repeats" ? { ...game, wordTarget: 15 } : game,
+    ),
+  );
+
+  assert.equal(catalog.find((game) => game.slug === "no-repeats")?.wordTarget, undefined);
 });
 
 test("mobile game catalogue excludes games marked inactive", () => {

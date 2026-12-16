@@ -13,7 +13,14 @@ import { isOpenChallengeExpired } from "./challenges/expiry";
 import { analyticsRetentionDays, buildAnalyticsReport, MAX_ANALYTICS_EVENTS } from "./analytics/analytics";
 import { FileAnalyticsStore } from "./analytics/file-analytics-store";
 import type { AnalyticsReportFilters } from "@shared/schema";
+import type {
+  CompletionMessage,
+  CompletionMessageCategoryFilter,
+  CompletionMessageInput,
+  CompletionMessageUpdate,
+} from "@shared/schema";
 import type { InsertGroupRound, InsertTeamRaceChallenge } from "@shared/schema";
+import { STATIC_COMPLETION_MESSAGE_SEED } from "../client/src/lib/completion-messages";
 
 function generateShareCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -81,6 +88,19 @@ export class MemStorage implements IStorage {
   private siteSettingsMap: Map<string, string> = new Map();
   private contactMessages: ContactMessage[] = [];
   private contactMessageIdCounter = 1;
+  private completionMessages: CompletionMessage[] = STATIC_COMPLETION_MESSAGE_SEED.map((seed, index) => {
+    const now = new Date().toISOString();
+    return {
+      id: index + 1,
+      message: seed.message,
+      performanceTier: seed.performanceTier,
+      outcome: seed.outcome,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+  });
+  private completionMessageIdCounter = this.completionMessages.length + 1;
   private gameReports: GameReport[] = [];
   private gameReportIdCounter = 1;
   private userBlocks: UserBlock[] = [];
@@ -2844,6 +2864,78 @@ export class MemStorage implements IStorage {
     return this.commentsStore.filter(
       c => c.userId === userId && !c.isDeleted && (c.createdAt ?? "") >= sinceStr
     ).length;
+  }
+
+  async getCompletionMessagesPage(
+    filter: CompletionMessageCategoryFilter,
+    offset: number,
+    limit: number,
+  ): Promise<PageResult<CompletionMessage>> {
+    const matches = this.completionMessages
+      .filter((item) => filter.isActive === undefined || item.isActive === filter.isActive)
+      .filter((item) => !filter.performanceTier || item.performanceTier === filter.performanceTier)
+      .filter((item) => !filter.outcome || item.outcome === filter.outcome)
+      .sort((left, right) => left.id - right.id);
+    return {
+      items: matches.slice(offset, offset + limit).map((item) => ({ ...item })),
+      total: matches.length,
+    };
+  }
+
+  async getCompletionMessageById(id: number): Promise<CompletionMessage | undefined> {
+    const message = this.completionMessages.find((item) => item.id === id);
+    return message ? { ...message } : undefined;
+  }
+
+  async getRandomCompletionMessage(filter: CompletionMessageCategoryFilter): Promise<string | null> {
+    const matches = this.completionMessages
+      .filter((item) => item.isActive)
+      .filter((item) => !filter.performanceTier || item.performanceTier === filter.performanceTier)
+      .filter((item) => !filter.outcome || item.outcome === filter.outcome);
+    if (matches.length === 0) return null;
+    return matches[Math.floor(Math.random() * matches.length)].message;
+  }
+
+  async createCompletionMessage(data: CompletionMessageInput): Promise<CompletionMessage> {
+    const performanceTier = data.performanceTier ?? null;
+    const outcome = data.outcome ?? null;
+    if (performanceTier === null && outcome === null) {
+      throw new Error("A completion message must belong to a tier or outcome pool");
+    }
+    const now = new Date().toISOString();
+    const message: CompletionMessage = {
+      id: this.completionMessageIdCounter++,
+      message: data.message.trim(),
+      performanceTier,
+      outcome,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.completionMessages.push(message);
+    return { ...message };
+  }
+
+  async updateCompletionMessage(
+    id: number,
+    updates: CompletionMessageUpdate,
+  ): Promise<CompletionMessage | undefined> {
+    const current = this.completionMessages.find((item) => item.id === id);
+    if (!current) return undefined;
+    const nextPerformanceTier = updates.performanceTier === undefined
+      ? current.performanceTier
+      : updates.performanceTier;
+    const nextOutcome = updates.outcome === undefined ? current.outcome : updates.outcome;
+    if (nextPerformanceTier === null && nextOutcome === null) {
+      throw new Error("A completion message must belong to a tier or outcome pool");
+    }
+    Object.assign(current, updates, {
+      message: updates.message?.trim() ?? current.message,
+      performanceTier: nextPerformanceTier,
+      outcome: nextOutcome,
+      updatedAt: new Date().toISOString(),
+    });
+    return { ...current };
   }
 
   async createContactMessage(data: InsertContactMessage): Promise<ContactMessage> {

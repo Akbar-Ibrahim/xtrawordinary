@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   RotateCcw, CheckCircle, XCircle, Timer, Loader2, RefreshCw,
@@ -16,7 +15,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getPerformanceCompletionMessage } from "@/lib/completion-messages";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -42,7 +41,6 @@ import {
   type NoRepeatsPlayMode,
 } from "@shared/no-repeats";
 
-const DEFAULT_WORDS_PER_CHALLENGE = 15;
 const timePerChallenge  = 600;
 
 export function NoRepeatsGame({
@@ -53,7 +51,6 @@ export function NoRepeatsGame({
   initialRequiredLetters,
   initialTimeLimit,
   initialSurvival,
-  wordTarget,
   customPlay,
   quizMode,
   onGameEnd,
@@ -66,7 +63,6 @@ export function NoRepeatsGame({
   isUntimed?: boolean;
   initialRequiredLetters?: string[];
   initialTimeLimit?: number;
-  wordTarget?: number;
   initialSurvival?: boolean;
   customPlay?: boolean;
   quizMode?: boolean;
@@ -117,6 +113,8 @@ export function NoRepeatsGame({
   const [score, setScore]                   = useState(0);
   const [streak, setStreak]                 = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft]             = useState(timePerChallenge);
   const [feedback, setFeedback]             = useState<{ type: "correct" | "wrong" | "invalid"; message: string } | null>(null);
   const [usedWords, setUsedWords]           = useState<Set<string>>(new Set());
@@ -135,6 +133,7 @@ export function NoRepeatsGame({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerGenerationRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSubmittedWordRef = useRef<string | null>(null);
 
   // ── Timer helpers ──────────────────────────────────────────────────────────
   const stopTimer = useCallback(() => {
@@ -158,7 +157,7 @@ export function NoRepeatsGame({
           if (prev <= 1) {
             stopTimer();
             playSound("lose");
-            setCompletionMessage(getCompletionMessage(false));
+            setCompletionMessage(getPerformanceCompletionMessage(wordsCompletedRef.current));
             setGameStatus("lost");
             return 0;
           }
@@ -183,9 +182,11 @@ export function NoRepeatsGame({
       setScore(0);
       setStreak(0);
       setWordsCompleted(0);
+      wordsCompletedRef.current = 0;
       setUsedWords(new Set());
       freshAnswers.resetCurrentRun();
       setUserInput("");
+      autoSubmittedWordRef.current = null;
       setFeedback(null);
       setRerollsUsed(0);
 
@@ -242,9 +243,11 @@ export function NoRepeatsGame({
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
+    autoSubmittedWordRef.current = null;
     setFeedback(null);
     setRequiredLetters([]);
     setRerollsUsed(0);
@@ -289,9 +292,9 @@ export function NoRepeatsGame({
   useEffect(() => () => stopTimer(), [stopTimer]);
 
   // ── Submit handler ─────────────────────────────────────────────────────────
-  const handleSubmit = async () => {
+  const handleSubmit = async (candidate = userInput) => {
     if (validateMutation.isPending) return;
-    const word   = userInput.trim().toUpperCase();
+    const word   = candidate.trim().toUpperCase();
     const config = CHALLENGE_CONFIG[challenge];
     if (!word) return;
 
@@ -359,19 +362,16 @@ export function NoRepeatsGame({
         setScore((prev) => prev + wordScore);
         setStreak((prev) => prev + 1);
         setWordsCompleted(newCompleted);
+        wordsCompletedRef.current = newCompleted;
         setUsedWords((prev) => new Set([...prev, word]));
         freshAnswers.recordAcceptedAnswer(word);
         playSound("correct");
         setFeedback({ type: "correct", message: `+${wordScore} points!` });
         setUserInput("");
+        autoSubmittedWordRef.current = null;
         inputRef.current?.focus();
 
-        if (!isOpenEndedClassic && newCompleted >= (wordTarget ?? DEFAULT_WORDS_PER_CHALLENGE)) {
-          stopTimer();
-          playSound("win");
-          setCompletionMessage(getCompletionMessage(true));
-          setGameStatus("won");
-        } else if (isSurvivalRef.current && !isUntimed) {
+        if (isSurvivalRef.current && !isUntimed) {
           startTimer(true);
         }
       } else {
@@ -386,6 +386,25 @@ export function NoRepeatsGame({
 
     setTimeout(() => setFeedback(null), 2000);
     setTimeout(() => inputRef.current?.focus(), 100);
+  };
+
+  const handleInputChange = (rawValue: string) => {
+    const nextWord = rawValue.replace(/[^a-zA-Z]/g, "").toUpperCase();
+    setUserInput(nextWord);
+
+    const requiredLength = CHALLENGE_CONFIG[challenge].wordLength;
+    if (nextWord.length < requiredLength) {
+      autoSubmittedWordRef.current = null;
+      return;
+    }
+
+    if (
+      nextWord.length === requiredLength &&
+      autoSubmittedWordRef.current !== nextWord
+    ) {
+      autoSubmittedWordRef.current = nextWord;
+      void handleSubmit(nextWord);
+    }
   };
 
   // ── Render: menu ───────────────────────────────────────────────────────────
@@ -473,7 +492,6 @@ export function NoRepeatsGame({
 
   // ── Render: playing screen ─────────────────────────────────────────────────
   const config   = CHALLENGE_CONFIG[challenge];
-  const progress = (wordsCompleted / (wordTarget ?? DEFAULT_WORDS_PER_CHALLENGE)) * 100;
   const canReroll = rerollsUsed < 1 && !locked && groupSeed === undefined && playMode === "restricted";
 
   return (
@@ -630,15 +648,6 @@ export function NoRepeatsGame({
             <span className="text-sm text-muted-foreground leading-none">
               word{wordsCompleted !== 1 ? "s" : ""} found
             </span>
-            {!isOpenEndedClassic && (
-              <>
-                <span className="text-muted-foreground/40 leading-none">·</span>
-                <span className="text-sm text-muted-foreground leading-none">
-                  Goal:{" "}
-                  <span className="font-semibold text-foreground">{wordTarget ?? DEFAULT_WORDS_PER_CHALLENGE}</span>
-                </span>
-              </>
-            )}
             <span className="text-muted-foreground/40 leading-none">·</span>
             <span className="text-sm text-muted-foreground leading-none">
               PB:{" "}
@@ -656,9 +665,7 @@ export function NoRepeatsGame({
             <Input
               ref={inputRef}
               value={userInput}
-              onChange={(e) =>
-                setUserInput(e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())
-              }
+              onChange={(e) => handleInputChange(e.target.value)}
               placeholder={`Enter a ${config.wordLength}-letter isogram…`}
               aria-label="Enter your word"
               className="text-center text-lg uppercase"
@@ -717,7 +724,7 @@ export function NoRepeatsGame({
                 size="sm"
                 onClick={() => {
                   stopTimer();
-                  setCompletionMessage(getCompletionMessage(false));
+                  setCompletionMessage(getPerformanceCompletionMessage(wordsCompletedRef.current));
                   setGameStatus("lost");
                 }}
                 className="gap-1.5 text-muted-foreground hover:text-foreground"
@@ -729,10 +736,6 @@ export function NoRepeatsGame({
           </div>
         </CardContent>
       </Card>
-
-      {!isOpenEndedClassic && (
-        <Progress value={progress} className="h-2" data-testid="progress-bar" />
-      )}
 
       {/* Words found */}
       {usedWords.size > 0 && (

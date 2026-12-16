@@ -76,6 +76,7 @@ test("Word Stack exposes separate non-Survival leaderboards for both challenges"
 test("No Repeats exposes separate leaderboards for challenge length and play mode", () => {
   const game = gamesData.find(({ slug }) => slug === "no-repeats");
   assert.equal(game?.hasSurvival, true);
+  assert.equal(game?.wordTarget, undefined);
   assert.equal(game?.modes?.length, 14);
   assert.deepEqual(game?.modes?.slice(0, 2), [
     { label: "Challenge 3 - Free Form", slug: "no-repeats-3-free" },
@@ -103,6 +104,7 @@ test("support matrix exposes only settings consumed by standard play", () => {
     "timeLimitSeconds",
     "wordTarget",
   ]);
+  assert.deepEqual(getSupportedGameConfigFields("no-repeats"), ["timeLimitSeconds"]);
   assert.deepEqual(getSupportedGameConfigFields("word-scramble"), ["livesCount"]);
   assert.deepEqual(getSupportedGameConfigFields("word-ladder"), []);
 });
@@ -111,11 +113,10 @@ test("game config parser accepts supported positive integers and null", () => {
   assert.deepEqual(
     parseGameConfigUpdate("no-repeats", {
       timeLimitSeconds: 90,
-      wordTarget: null,
     }),
     {
       ok: true,
-      config: { timeLimitSeconds: 90, wordTarget: null },
+      config: { timeLimitSeconds: 90 },
     },
   );
 });
@@ -124,6 +125,10 @@ test("game config parser rejects irrelevant and obsolete settings", () => {
   assert.deepEqual(parseGameConfigUpdate("word-scramble", { wordTarget: 4 }), {
     ok: false,
     error: "wordTarget is not supported for word-scramble",
+  });
+  assert.deepEqual(parseGameConfigUpdate("no-repeats", { wordTarget: 15 }), {
+    ok: false,
+    error: "wordTarget is not supported for no-repeats",
   });
   assert.deepEqual(parseGameConfigUpdate("no-repeats", { survivalSecondsPerWord: 8 }), {
     ok: false,

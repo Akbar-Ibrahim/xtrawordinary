@@ -79,7 +79,7 @@ export function buildMobileGameCatalog(games: Game[]): MobileGameCatalogEntry[] 
       ...(hasSurvival !== undefined ? { hasSurvival } : {}),
       ...(modes !== undefined ? { modes } : {}),
       ...(timeLimitSeconds !== undefined ? { timeLimitSeconds } : {}),
-      ...(wordTarget !== undefined ? { wordTarget } : {}),
+      ...(gameSlug !== "no-repeats" && wordTarget !== undefined ? { wordTarget } : {}),
       ...(livesCount !== undefined ? { livesCount } : {}),
       ...(ogImage !== undefined ? { ogImage } : {}),
     }];

@@ -12,6 +12,7 @@
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "db:push": "drizzle-kit push",
+    "db:seed:completion-messages": "tsx seed-completion-messages.ts",
     "test:mysql-parity": "tsx server/mysql/parity.test.ts"
   },
   "dependencies": {

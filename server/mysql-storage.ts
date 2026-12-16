@@ -2,6 +2,12 @@ import type { IStorage, LengthConstraint, PositionConstraint, ContainsConstraint
 import { MemStorage } from "./mem-storage";
 import { isValidWordExtensionCandidate } from "@shared/word-extension";
 import type {
+  CompletionMessage,
+  CompletionMessageCategoryFilter,
+  CompletionMessageInput,
+  CompletionMessageUpdate,
+} from "@shared/schema";
+import type {
   Game, GameConfigUpdate, AnagramWordSet, ScrambleWord, DefinitionWord, LetterPoolWord, MakerWord,
   WordRootsPuzzle, WordLengthConfig, LetterPositionConfig, LetterHuntConfig, WordChainConfig,
   VowelConsonantConfig, WordStackPuzzle, WordSplitPuzzle, WordFusionPuzzle, WordFusionValidationResponse, ProgressiveRevealWord, WordSweepGrid,
@@ -45,6 +51,7 @@ import * as Analytics from "./mysql/analytics";
 import * as ContactMessages from "./mysql/contact-messages";
 import * as GameReports from "./mysql/game-reports";
 import * as UserSafety from "./mysql/user-safety";
+import * as CompletionMessages from "./mysql/completion-messages";
 import { getMySQLConnectionConfig } from "./mysql-config";
 
 export class MySQLStorage implements IStorage {
@@ -302,6 +309,21 @@ export class MySQLStorage implements IStorage {
   async getOnlineUsers(since: string, offset: number, limit: number): Promise<PageResult<OnlineUserSummary>> { return Admin.getOnlineUsers(await this.getDb(), since, offset, limit); }
   async deleteLeaderboardEntry(id: number): Promise<void> { return Admin.deleteLeaderboardEntry(await this.getDb(), id); }
   async getAdminStats(): Promise<{ totalUsers: number; totalGamesPlayed: number; gamesPerSlug: Record<string, number> }> { return Admin.getAdminStats(await this.getDb()); }
+  async getCompletionMessagesPage(filter: CompletionMessageCategoryFilter, offset: number, limit: number): Promise<PageResult<CompletionMessage>> {
+    return CompletionMessages.getCompletionMessagesPage(await this.getDb(), filter, offset, limit);
+  }
+  async getCompletionMessageById(id: number): Promise<CompletionMessage | undefined> {
+    return CompletionMessages.getCompletionMessageById(await this.getDb(), id);
+  }
+  async getRandomCompletionMessage(filter: CompletionMessageCategoryFilter): Promise<string | null> {
+    return CompletionMessages.getRandomCompletionMessage(await this.getDb(), filter);
+  }
+  async createCompletionMessage(data: CompletionMessageInput): Promise<CompletionMessage> {
+    return CompletionMessages.createCompletionMessage(await this.getDb(), data);
+  }
+  async updateCompletionMessage(id: number, updates: CompletionMessageUpdate): Promise<CompletionMessage | undefined> {
+    return CompletionMessages.updateCompletionMessage(await this.getDb(), id, updates);
+  }
   async recordAnalyticsEvent(event: AnalyticsEventInput & { userId?: number | null; occurredAt?: string }): Promise<void> { return Analytics.recordAnalyticsEvent(await this.getDb(), event); }
   async getAnalyticsReport(startDate: string, endDate: string, filters?: AnalyticsReportFilters): Promise<AnalyticsReport> { return Analytics.getAnalyticsReport(await this.getDb(), startDate, endDate, filters); }
   async getPopularGames(start: string, end: string, limit: number): Promise<PopularGameSummary[]> { return Analytics.getPopularGames(await this.getDb(), start, end, limit); }

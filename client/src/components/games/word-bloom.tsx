@@ -23,6 +23,7 @@ import { AuthModal } from "@/components/auth-modal";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { AnimatedNumber } from "@/components/animated-number";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import type { LeaderboardEntry } from "@shared/schema";
 
 const CLASSIC_TIME = 120;
@@ -314,7 +315,7 @@ function WordBloomPlay({ mode, initialSeed, onExit, locked, isUntimed }: WordBlo
               <h3 className="text-2xl font-bold">
                 {steps === 0 ? "Better luck next time!" : steps >= 5 ? "Bloomed!" : "Time's Up!"}
               </h3>
-              <p className="text-muted-foreground mt-1">{completionMessage}</p>
+              <p className="text-muted-foreground mt-1"><CompletionMessageText message={completionMessage} /></p>
             </div>
             <Badge variant="secondary" className="gap-1.5">
               {isUntimed ? "∞ Untimed" : mode === "survival" ? "Survival Mode" : "Classic Mode"}

@@ -14,6 +14,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import type { ScrambleWord } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { makeSeededRng } from "@/lib/seeded-rng";
 import { usePuzzleHistory } from "@/hooks/use-puzzle-history";
@@ -435,7 +436,7 @@ export function WordScrambleGame({ groupSeed, locked, quizMode, customWords, isU
                     ? "You unscrambled all the words!"
                     : `You solved ${wordsCompleted} of ${activeWords.length} words before the run ended. The answer was "${currentWord.word}"${(currentWord.validAnswers ?? []).length > 0 ? ` · also: ${(currentWord.validAnswers ?? []).join(", ")}` : ""}`}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   <div className="text-sm text-muted-foreground">

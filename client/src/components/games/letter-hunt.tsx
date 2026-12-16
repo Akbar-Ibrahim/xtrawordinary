@@ -15,7 +15,8 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -198,6 +199,8 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft] = useState(120);
   const [timedOut, setTimedOut] = useState(false);
   const [gameStatus, setGameStatus] = useState<"menu" | "mode-select" | "playing" | "won" | "lost">("menu");
@@ -242,7 +245,15 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
         if (prev <= 1) {
           stopTimer();
           playSound("lose");
-          setCompletionMessage(getCompletionMessage(false));
+          setCompletionMessage(getCompletionMessageForRun({
+            wordsCompleted: wordsCompletedRef.current,
+            isWin: false,
+            isOpenEndedClassic,
+            isSurvival: isSurvivalRef.current,
+            wordCountTarget: initialWordCount,
+            quizMode,
+            customPlay,
+          }));
           setTimedOut(true);
           setGameStatus("lost");
           return 0;
@@ -250,7 +261,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
         return prev - 1;
       });
     }, 1000);
-  }, [stopTimer, timePerChallenge, survivalTime]);
+  }, [stopTimer, timePerChallenge, survivalTime, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   const generateLettersForChallenge = useCallback((c: Challenge, rng?: () => number): string[] => {
     const config = CHALLENGE_CONFIG[c];
@@ -294,6 +305,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     setRunAcceptedWords(new Set());
     setUserInput("");
@@ -461,6 +473,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
       
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
+      wordsCompletedRef.current = newWordsCompleted;
       setUserInput("");
       inputRef.current?.focus();
 
@@ -873,7 +886,19 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => { stopTimer(); setCompletionMessage(getCompletionMessage(false)); setGameStatus("lost"); }}
+                      onClick={() => {
+                        stopTimer();
+                        setCompletionMessage(getCompletionMessageForRun({
+                          wordsCompleted: wordsCompletedRef.current,
+                          isWin: false,
+                          isOpenEndedClassic,
+                          isSurvival: isSurvivalRef.current,
+                          wordCountTarget: initialWordCount,
+                          quizMode,
+                          customPlay,
+                        }));
+                        setGameStatus("lost");
+                      }}
                       className="gap-1.5 text-muted-foreground hover:text-foreground"
                       data-testid="button-end-game"
                     >
@@ -909,7 +934,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
                 <p className="text-muted-foreground">
                   You found {wordsCompleted} words!
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 {canSuggestSurvival && !isSurvivalRef.current && (
                   wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                     <SurvivalSuggestion
@@ -1052,7 +1077,7 @@ export function LetterHuntGame({ initialChallenge, initialLetter, initialLetters
                 <p className="text-muted-foreground">
                   You found {wordsCompleted} words in {CHALLENGE_CONFIG[challenge].name}
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 {canSuggestSurvival && !isSurvivalRef.current && (
                   wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                     <SurvivalSuggestion

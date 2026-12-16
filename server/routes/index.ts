@@ -17,6 +17,7 @@ import { registerDuelsRoutes } from "./duels.routes";
 import { registerWordWarsRoutes } from "./word-wars.routes";
 import { registerGuildWarsRoutes } from "./guild-wars.routes";
 import { registerAdminRoutes } from "./admin.routes";
+import { registerCompletionMessageRoutes } from "./completion-messages.routes";
 import { registerWordExamplesRoutes } from "./word-examples.routes";
 import { registerShareRoutes } from "./share.routes";
 import { registerAnalyticsRoutes } from "./analytics.routes";
@@ -86,6 +87,7 @@ export function registerAllRoutes(httpServer: Server, app: Express): Server {
   registerDuelsRoutes(app);
   registerWordWarsRoutes(app);
   registerGuildWarsRoutes(app);
+  registerCompletionMessageRoutes(app);
   registerAdminRoutes(app);
   return httpServer;
 }

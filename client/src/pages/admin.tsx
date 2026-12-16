@@ -17,6 +17,7 @@ import { ContactMessagesTab } from "./admin/ContactMessagesTab";
 import { GameReportsTab } from "./admin/GameReportsTab";
 import { UserReportsTab } from "./admin/UserReportsTab";
 import { OnlineUsersTab } from "./admin/OnlineUsersTab";
+import { CompletionMessagesTab } from "./admin/CompletionMessagesTab";
 
 export default function Admin() {
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
@@ -51,6 +52,7 @@ export default function Admin() {
             <TabsTrigger value="leaderboard" data-testid="tab-leaderboard"><Trophy className="h-4 w-4 mr-1" />Leaderboard</TabsTrigger>
             <TabsTrigger value="groups" data-testid="tab-groups"><Users className="h-4 w-4 mr-1" />Groups</TabsTrigger>
             <TabsTrigger value="games" data-testid="tab-games"><Gamepad2 className="h-4 w-4 mr-1" />Games</TabsTrigger>
+            <TabsTrigger value="completion-messages" data-testid="tab-completion-messages"><MessageSquare className="h-4 w-4 mr-1" />Completion Messages</TabsTrigger>
             <TabsTrigger value="comments" data-testid="tab-comments"><MessageSquare className="h-4 w-4 mr-1" />Comments</TabsTrigger>
             <TabsTrigger value="contact" data-testid="tab-contact"><Inbox className="h-4 w-4 mr-1" />Contact</TabsTrigger>
             <TabsTrigger value="game-reports" data-testid="tab-game-reports"><Flag className="h-4 w-4 mr-1" />Game Reports</TabsTrigger>
@@ -66,6 +68,7 @@ export default function Admin() {
           <TabsContent value="leaderboard"><LeaderboardTab gameFilter={gameFilter} setGameFilter={setGameFilter} /></TabsContent>
           <TabsContent value="groups"><GroupsTab /></TabsContent>
           <TabsContent value="games"><GamesTab /></TabsContent>
+          <TabsContent value="completion-messages"><CompletionMessagesTab /></TabsContent>
           <TabsContent value="comments"><CommentsTab /></TabsContent>
           <TabsContent value="contact"><ContactMessagesTab /></TabsContent>
           <TabsContent value="game-reports"><GameReportsTab /></TabsContent>

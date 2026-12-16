@@ -10,7 +10,8 @@ import { RotateCcw, Trophy, Loader2, Zap, Clock, ChevronRight, Star, Medal, Flam
 import { useSound } from "@/lib/sound-provider";
 import { useAuth } from "@/lib/auth-context";
 import { AuthModal } from "@/components/auth-modal";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getPerformanceCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult } from "@/hooks/use-game-result";
 import { useGameSession } from "@/hooks/use-game-session";
 import type { LadderRushPuzzle, LeaderboardEntry } from "@shared/schema";
@@ -143,7 +144,8 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
     if (gameStatus !== "ended" || recordedRef.current) return;
     recordedRef.current = true;
     const wordsChained = chainRef.current.length - 1;
-    setCompletionMessage(getCompletionMessage(wordsChained > 3));
+    const wordsChainedByPlayer = wordsChained - hintsUsedRef.current;
+    setCompletionMessage(getPerformanceCompletionMessage(wordsChainedByPlayer));
     playSound(wordsChained > 3 ? "win" : "wrong");
     const isCompetitive = !isSurvivalRef.current || effectiveSurvivalTime === SURVIVAL_TIME_PER_WORD;
     if (isCompetitive) {
@@ -409,7 +411,7 @@ function LadderRushPlay({ wordLength, puzzles, isSurvival, survivalTime, timeLim
             <Trophy className="h-14 w-14 mx-auto text-[hsl(38,92%,50%)]" />
             <div>
               <h3 className="text-2xl font-bold">Time's Up!</h3>
-              <p className="text-muted-foreground mt-1">{completionMessage}</p>
+              <p className="text-muted-foreground mt-1"><CompletionMessageText message={completionMessage} /></p>
             </div>
             {isSurvivalRef.current ? (
               <Badge variant="secondary" className="gap-1.5">

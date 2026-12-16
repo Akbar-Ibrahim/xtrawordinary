@@ -15,7 +15,8 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import { apiRequest } from "@/lib/queryClient";
 import type { VowelConsonantConfig, WordValidationResponse } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
-import { getCompletionMessage } from "@/lib/completion-messages";
+import { getCompletionMessageForRun, getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { useCustomFreshAnswers } from "@/hooks/use-custom-fresh-answers";
 import { isFreshAnswerRunEligible } from "@/lib/custom-fresh-answers";
@@ -500,6 +501,8 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [wordsCompleted, setWordsCompleted] = useState(0);
+  const wordsCompletedRef = useRef(0);
+  wordsCompletedRef.current = wordsCompleted;
   const [timeLeft, setTimeLeft] = useState(initialTimeLimit ?? CLASSIC_TIME_LIMIT);
   const [timedOut, setTimedOut] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "correct" | "wrong" | "invalid"; message: string } | null>(null);
@@ -559,12 +562,20 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
 
       if (newTime <= 0) {
         clearTimer();
-        setCompletionMessage(getCompletionMessage(false));
+        setCompletionMessage(getCompletionMessageForRun({
+          wordsCompleted: wordsCompletedRef.current,
+          isWin: false,
+          isOpenEndedClassic,
+          isSurvival: isSurvivalRef.current,
+          wordCountTarget: initialWordCount,
+          quizMode,
+          customPlay,
+        }));
         setTimedOut(true);
         setGameState("game_over");
       }
     }, 1000);
-  }, [classicTimeLimit, clearTimer]);
+  }, [classicTimeLimit, clearTimer, isOpenEndedClassic, initialWordCount, quizMode, customPlay]);
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -617,6 +628,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
@@ -654,6 +666,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
     setScore(0);
     setStreak(0);
     setWordsCompleted(0);
+    wordsCompletedRef.current = 0;
     setUsedWords(new Set());
     freshAnswers.resetCurrentRun();
     setUserInput("");
@@ -672,6 +685,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
       setScore(0);
       setStreak(0);
       setWordsCompleted(0);
+      wordsCompletedRef.current = 0;
       setUsedWords(new Set());
       freshAnswers.resetCurrentRun();
       setUserInput("");
@@ -774,6 +788,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
       
       setSelectedLevel(nextLevel);
       setWordsCompleted(0);
+      wordsCompletedRef.current = 0;
       setUsedWords(new Set());
       setUserInput("");
       setFeedback(null);
@@ -876,6 +891,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
       
       const newWordsCompleted = wordsCompleted + 1;
       setWordsCompleted(newWordsCompleted);
+      wordsCompletedRef.current = newWordsCompleted;
       setUserInput("");
       inputRef.current?.focus();
 
@@ -1245,7 +1261,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
             <div>
               <h3 className="text-2xl font-bold text-accent">Level Complete!</h3>
               <p className="text-muted-foreground mt-2">You completed {wordsCompleted} words!</p>
-              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
             </div>
             <Badge variant="outline" className="text-lg px-4 py-2 gap-2">
               <Trophy className="h-4 w-4" />
@@ -1354,7 +1370,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
                     }!`
                 }
               </p>
-              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
             </div>
             
             <Badge variant="outline" className="text-lg px-4 py-2 gap-2">
@@ -1503,7 +1519,7 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
               <p className="text-muted-foreground mt-2">
                 You completed {wordsCompleted} words
               </p>
-              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+              <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
               {canSuggestSurvival && !isSurvivalRef.current && (
                 wordsCompleted >= SURVIVAL_SUGGESTION_WORD_THRESHOLD ? (
                   <SurvivalSuggestion
@@ -1847,7 +1863,19 @@ export function LetterBalanceGame({ initialChallenge, customConstraint, groupSee
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => { clearTimer(); setCompletionMessage(getCompletionMessage(false)); setGameState("game_over"); }}
+                    onClick={() => {
+                      clearTimer();
+                      setCompletionMessage(getCompletionMessageForRun({
+                        wordsCompleted: wordsCompletedRef.current,
+                        isWin: false,
+                        isOpenEndedClassic,
+                        isSurvival: isSurvivalRef.current,
+                        wordCountTarget: initialWordCount,
+                        quizMode,
+                        customPlay,
+                      }));
+                      setGameState("game_over");
+                    }}
                     data-testid="button-end-game"
                   >
                     End Game

@@ -15,6 +15,7 @@ import { StreakIndicator } from "@/components/streak-indicator";
 import type { MakerWord } from "@shared/schema";
 import { useSound } from "@/lib/sound-provider";
 import { getCompletionMessage } from "@/lib/completion-messages";
+import { CompletionMessageText } from "@/components/completion-message-text";
 import { useGameResult, usePersonalBest } from "@/hooks/use-game-result";
 import { makeSeededRng } from "@/lib/seeded-rng";
 import { TryAnotherGameButton } from "@/components/try-another-game-button";
@@ -397,7 +398,7 @@ export function WordMakerGame({ groupSeed, locked }: { groupSeed?: number; locke
                 <p className="text-muted-foreground">
                   You completed all {Math.min(activeWords.length, MAX_ROUNDS_PER_SESSION)} rounds in this session!
                 </p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   <div className="text-sm text-muted-foreground">
@@ -470,7 +471,7 @@ export function WordMakerGame({ groupSeed, locked }: { groupSeed?: number; locke
                 </motion.div>
                 <h3 className="text-2xl font-bold">Game Over</h3>
                 <p className="text-muted-foreground">You ended the game early.</p>
-                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message">{completionMessage}</p>
+                <p className="text-sm italic text-muted-foreground mt-2" data-testid="text-completion-message"><CompletionMessageText message={completionMessage} /></p>
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-primary"><AnimatedNumber value={score} /> points</div>
                   <div className="text-sm text-muted-foreground">
